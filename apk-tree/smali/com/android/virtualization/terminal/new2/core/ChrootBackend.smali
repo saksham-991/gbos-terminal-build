@@ -2104,7 +2104,85 @@
 
     move-result-object v3
 
-    :goto_1
+    invoke-static {}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->nativeLibDir()Ljava/lang/String;
+
+    move-result-object v1
+
+    const-string v3, "/libprootloader.so"
+
+    invoke-static {v1, v3}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->join2(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v1
+
+    new-instance v3, Ljava/lang/StringBuilder;
+
+    const-string v0, "spawnLogged loader="
+
+    invoke-direct {v3, v0}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {v3, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object v3
+
+    const-string v0, " exists="
+
+    invoke-virtual {v3, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object v3
+
+    new-instance v0, Ljava/io/File;
+
+    invoke-direct {v0, v1}, Ljava/io/File;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {v0}, Ljava/io/File;->exists()Z
+
+    move-result v0
+
+    invoke-virtual {v3, v0}, Ljava/lang/StringBuilder;->append(Z)Ljava/lang/StringBuilder;
+
+    move-result-object v3
+
+    const-string v0, " xok="
+
+    invoke-virtual {v3, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object v3
+
+    invoke-virtual {v0}, Ljava/io/File;->canExecute()Z
+
+    move-result v0
+
+    invoke-virtual {v3, v0}, Ljava/lang/StringBuilder;->append(Z)Ljava/lang/StringBuilder;
+
+    move-result-object v3
+
+    invoke-virtual {v3}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object v3
+
+    invoke-static {v3}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->logE(Ljava/lang/String;)V
+
+    const-string v3, "PROOT_LOADER"
+
+    invoke-interface {v2, v3, v1}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+    move-result-object v3
+
+    const-string v1, "PROOT_VERBOSE"
+
+    const-string v3, "2"
+
+    invoke-interface {v2, v1, v3}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+    move-result-object v3
+
+    invoke-virtual {v0}, Ljava/lang/ProcessBuilder;->start()Ljava/lang/Process;
+
+    move-result-object v0
+
+    goto :goto_1
+
+    :cond_loader
     invoke-virtual {v0}, Ljava/lang/ProcessBuilder;->start()Ljava/lang/Process;
 
     move-result-object v0
@@ -2640,7 +2718,15 @@
 
     move-result-object v0
 
-    invoke-static {}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->nativeLibDir()Ljava/lang/String;
+    invoke-static {}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->ctx()Landroid/content/Context;
+
+    move-result-object v0
+
+    invoke-virtual {v0}, Landroid/content/Context;->getCodeCacheDir()Ljava/io/File;
+
+    move-result-object v0
+
+    invoke-virtual {v0}, Ljava/io/File;->getAbsolutePath()Ljava/lang/String;
 
     move-result-object v0
 
