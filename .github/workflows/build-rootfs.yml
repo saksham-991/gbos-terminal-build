@@ -23,10 +23,10 @@ jobs:
           sudo apt-get install -y debootstrap binfmt-support qemu-user-static || sudo apt-get install -y debootstrap
           echo STARTED $(date -u +%FT%TZ) arch=${{ matrix.debarch }}
 
-      - name: debootstrap bookworm minbase
+      - name: debootstrap trixie minbase
         run: |
           sudo rm -rf rootfs
-          sudo debootstrap --variant=minbase --arch=${{ matrix.debarch }} --no-check-gpg bookworm rootfs http://deb.debian.org/debian
+          sudo debootstrap --variant=minbase --arch=${{ matrix.debarch }} --no-check-gpg trixie rootfs http://deb.debian.org/debian
           ls rootfs/usr/bin/bash rootfs/usr/bin/apt-get
 
       - name: Ensure script(1) from util-linux + prune
@@ -52,5 +52,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG=build-${{ github.run_id }}-rootfs-${{ matrix.arch }}
-          gh release create $TAG --prerelease --title "rootfs ${{ matrix.arch }} ${{ github.run_id }}" --notes "debootstrap bookworm minbase ${{ matrix.arch }}; actions artifact quota exhausted on account" rootfs-${{ matrix.arch }}.tar.gz || gh release upload $TAG rootfs-${{ matrix.arch }}.tar.gz --clobber
+          gh release create $TAG --prerelease --title "rootfs ${{ matrix.arch }} ${{ github.run_id }}" --notes "debootstrap trixie minbase ${{ matrix.arch }}; actions artifact quota exhausted on account" rootfs-${{ matrix.arch }}.tar.gz || gh release upload $TAG rootfs-${{ matrix.arch }}.tar.gz --clobber
           gh release view $TAG --json url,tagName --jq .url
