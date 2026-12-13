@@ -32,7 +32,7 @@ jobs:
       - name: Ensure script(1) from util-linux + prune
         run: |
           sudo chroot rootfs /usr/bin/apt-get update
-          sudo chroot rootfs /usr/bin/apt-get install -y --no-install-recommends util-linux procps xwayland x11-utils openbox tint2 pcmanfm mousepad fonts-dejavu-core
+          sudo chroot rootfs /usr/bin/apt-get install -y --no-install-recommends util-linux procps xwayland x11-utils xfce4-session xfwm4 xfce4-panel xfdesktop4 thunar mousepad fonts-dejavu-core
           ls -l rootfs/usr/bin/script rootfs/usr/bin/bash
           sudo rm -rf rootfs/usr/share/doc/* rootfs/usr/share/man/* rootfs/usr/share/info/* \
             rootfs/var/lib/apt/lists/* rootfs/var/cache/apt/* rootfs/var/log/* \
@@ -51,26 +51,27 @@ jobs:
           sudo install -m755 build/ttyd ../rootfs/usr/bin/ttyd
           ../rootfs/usr/bin/ttyd --version || true
 
+      - name: Log XFCE-Wayland policy evidence (apt-cache in trixie)
+        run: |
+          sudo chroot rootfs /usr/bin/apt-cache policy xfce4-session-wayland labwc xfwm4-wayland 2>&1 || true
+          sudo chroot rootfs /usr/bin/apt-cache search xfce4-session-wayland labwc 2>&1 | head -n 20 || true
+
       - name: Write gbos-xsession.sh + openbox autostart
         run: |
           sudo tee rootfs/usr/local/bin/gbos-xsession.sh > /dev/null <<'EOS'
           #!/bin/sh
           # gbOS minimal DE session: wait for Xwayland :0, then openbox-session
           i=0; while [ ! -e /tmp/.X11-unix/X0 ] && [ $i -lt 100 ]; do sleep 0.2; i=$((i+1)); done
-          exec openbox-session
+          exec xfce4-session
           EOS
           sudo chmod 755 rootfs/usr/local/bin/gbos-xsession.sh
-          sudo mkdir -p rootfs/etc/xdg/openbox
-          printf 'tint2 &\npcmanfm --desktop &\n' | sudo tee rootfs/etc/xdg/openbox/autostart > /dev/null
-          sudo chmod 644 rootfs/etc/xdg/openbox/autostart
-          ls -l rootfs/usr/local/bin/gbos-xsession.sh rootfs/etc/xdg/openbox/autostart
-          cat rootfs/etc/xdg/openbox/autostart
+          ls -l rootfs/usr/local/bin/gbos-xsession.sh
 
       - name: Pack + proof
         run: |
           sudo tar -czf rootfs-${{ matrix.arch }}.tar.gz -C rootfs .
           sha256sum rootfs-${{ matrix.arch }}.tar.gz
-          tar -tzf rootfs-${{ matrix.arch }}.tar.gz | grep -E "^\./usr/bin/(script|bash|apt-get|ttyd|Xwayland|openbox|tint2|pcmanfm|mousepad)$"
+          tar -tzf rootfs-${{ matrix.arch }}.tar.gz | grep -E "^\./usr/bin/(script|bash|apt-get|ttyd|Xwayland|xfce4-session|xfwm4|xfce4-panel|xfdesktop|thunar|mousepad)$"
           tar -tzf rootfs-${{ matrix.arch }}.tar.gz | grep -E "gbos-xsession"
           ls -lh rootfs-${{ matrix.arch }}.tar.gz
 
