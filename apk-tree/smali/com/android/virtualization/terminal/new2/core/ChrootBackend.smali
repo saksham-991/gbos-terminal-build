@@ -1936,8 +1936,62 @@
 
     move-result v3
 
-    if-nez v3, :cond_2
+    if-nez v3, :cond_tarsuccess
 
+    :cond_tarcheck
+    invoke-static {}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->filesDir()Ljava/lang/String;
+
+    move-result-object v0
+
+    const-string v1, "/rootfs/usr/bin/bash"
+
+    invoke-static {v0, v1}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->join2(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v0
+
+    new-instance v1, Ljava/io/File;
+
+    invoke-direct {v1, v0}, Ljava/io/File;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {v1}, Ljava/io/File;->exists()Z
+
+    move-result v0
+
+    if-nez v0, :cond_tarcheck2
+
+    goto :cond_2
+
+    :cond_tarcheck2
+    invoke-static {}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->filesDir()Ljava/lang/String;
+
+    move-result-object v0
+
+    const-string v1, "/rootfs/usr/bin/ttyd"
+
+    invoke-static {v0, v1}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->join2(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v0
+
+    new-instance v1, Ljava/io/File;
+
+    invoke-direct {v1, v0}, Ljava/io/File;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {v1}, Ljava/io/File;->exists()Z
+
+    move-result v0
+
+    if-nez v0, :cond_tarwarn
+
+    goto :cond_2
+
+    :cond_tarwarn
+    const-string v0, "installProot: tar exit nonzero but bash+ttyd present (dev-node mknod as app uid), accepting"
+
+    invoke-static {v0}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->logE(Ljava/lang/String;)V
+
+    goto :cond_tarsuccess
+
+    :cond_tarsuccess
     new-instance v2, Ljava/io/File;
 
     invoke-static {}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->filesDir()Ljava/lang/String;
