@@ -53,6 +53,9 @@ jobs:
           echo "ttyd deb: $URL"
           sudo wget -q $URL -O rootfs/tmp/ttyd.deb
           sudo sha256sum rootfs/tmp/ttyd.deb | tee ttyd-deb-sha.txt
+          SHA=$(awk '{print $1}' ttyd-deb-sha.txt)
+          if [ "${{ matrix.debarch }}" = "arm64" ]; then EXP=7931c891d72b45e9273e56e0f54f0dfaa9f943d75ece4718b882ba64c17e7171; else EXP=2cd573842ad6a9b0b5db771db7edfc1640ae14e3d726de0b9adca86cec3c6b37; fi
+          echo "ttyd deb sha256=$SHA expected=$EXP"; test "$SHA" = "$EXP"
           sudo chroot rootfs /usr/bin/dpkg -i /tmp/ttyd.deb
           sudo chroot rootfs /usr/bin/dpkg-query -W -f='${Status}\n' ttyd
           sudo chroot rootfs /usr/bin/ttyd --version
@@ -103,15 +106,24 @@ jobs:
             grep -qx "$f" tar-listing.txt || { echo "MISSING IN TAR: $f"; exit 1; }
             echo "tar OK: $f"
           done
-          tar -tvzf rootfs-${{ matrix.arch }}.tar.gz | grep "gbos-xsession.sh"
+          tar -tvzf rootfs-${{ matrix.arch }}.tar.gz | grep "gbos-xsession.sh" | grep -q "^-rwxr-xr-x" || { echo "FAIL: gbos-xsession.sh mode not 755 in tar"; exit 1; }
+          tar -xzOf rootfs-${{ matrix.arch }}.tar.gz ./usr/local/bin/gbos-xsession.sh | grep -q "exec xfce4-session" || { echo "FAIL: gbos-xsession.sh content"; exit 1; }
+          echo "gbos-xsession mode+content OK"
           SZ=$(stat -c%s rootfs-${{ matrix.arch }}.tar.gz); echo "tar.gz bytes=$SZ budget=268435456"
           [ "$SZ" -le 268435456 ] || { echo "SIZE BUDGET EXCEEDED"; exit 1; }
           ls -lh rootfs-${{ matrix.arch }}.tar.gz
 
-      - name: Publish release asset (artifact quota workaround)
+      - name: Publish release asset (create-then-upload, unmasked)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -o pipefail
           TAG=build-${{ github.run_id }}-rootfs-${{ matrix.arch }}
-          gh release create $TAG --repo ${{ github.repository }} --prerelease --title "rootfs ${{ matrix.arch }} ${{ github.run_id }}" --notes "debootstrap trixie (snapshot-pinned) minbase ${{ matrix.arch }}; actions artifact quota exhausted on account" rootfs-${{ matrix.arch }}.tar.gz sha256sums.txt snapshot-pin.txt apt-depends-xfce4.txt apt-show-xfce4.txt apt-policy-wayland.txt dpkg-query-W.txt dpkg-xfce.txt ttyd-deb-sha.txt tar-listing.txt rootfs-du.txt || gh release upload $TAG --repo ${{ github.repository }} rootfs-${{ matrix.arch }}.tar.gz sha256sums.txt snapshot-pin.txt apt-depends-xfce4.txt apt-show-xfce4.txt apt-policy-wayland.txt dpkg-query-W.txt dpkg-xfce.txt ttyd-deb-sha.txt tar-listing.txt rootfs-du.txt --clobber
+          TAR="rootfs-${{ matrix.arch }}.tar.gz"
+          REST="sha256sums.txt snapshot-pin.txt apt-depends-xfce4.txt apt-show-xfce4.txt apt-policy-wayland.txt dpkg-query-W.txt dpkg-xfce.txt ttyd-deb-sha.txt tar-listing.txt rootfs-du.txt"
+          ls -l $TAR $REST
+          test -s "$TAR" || { echo "EMPTY/MISSING TAR $TAR"; exit 1; }
+          gh release create $TAG --repo ${{ github.repository }} --prerelease --title "rootfs ${{ matrix.arch }} ${{ github.run_id }}" --notes "debootstrap trixie (snapshot-pinned) minbase ${{ matrix.arch }}; actions artifact quota exhausted on account"
+          gh release upload $TAG --repo ${{ github.repository }} $TAR
+          for f in $REST; do if [ -s "$f" ]; then gh release upload $TAG --repo ${{ github.repository }} "$f"; else echo "SKIP-EMPTY $f"; fi; done
           gh release view $TAG --repo ${{ github.repository }} --json url,tagName --jq .url
