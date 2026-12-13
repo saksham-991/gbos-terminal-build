@@ -34,7 +34,7 @@ jobs:
       - name: Ensure script(1) from util-linux + prune
         run: |
           sudo chroot rootfs /usr/bin/apt-get -o Acquire::Check-Valid-Until=false update
-          sudo chroot rootfs /usr/bin/apt-get -o Acquire::Check-Valid-Until=false install -y --no-install-recommends util-linux procps xwayland x11-utils fonts-dejavu-core xfce4 mousepad libuv1t64 libjson-c5 libwebsockets19t64 libssl3t64 zlib1g
+          sudo chroot rootfs /usr/bin/apt-get -o Acquire::Check-Valid-Until=false install -y --no-install-recommends util-linux procps xwayland x11-utils fonts-dejavu-core xfce4 mousepad libuv1t64 libjson-c5 libwebsockets-evlib-uv libcap2 libssl3t64 zlib1g
           ls -l rootfs/usr/bin/script rootfs/usr/bin/bash
           sudo rm -rf rootfs/usr/share/doc/* rootfs/usr/share/man/* rootfs/usr/share/info/* \
             rootfs/var/lib/apt/lists/* rootfs/var/cache/apt/* rootfs/var/log/* \
@@ -42,21 +42,18 @@ jobs:
           sudo mkdir -p rootfs/usr/share/locale/C.UTF-8 2>/dev/null || true
           sudo du -sh rootfs || true
 
-      - name: Build ttyd 1.7.7 from source (dynamic-in-rootfs disposition)
+      - name: Install ttyd from Debian sid pool deb (ttyd absent in trixie)
         run: |
           set -o pipefail
-          sudo apt-get install -y cmake libev-dev libuv1-dev libjson-c-dev libssl-dev libwebsockets-dev zlib1g-dev
-          git clone --depth 1 --branch 1.7.7 https://github.com/tsl0922/ttyd.git ttyd-src
-          cd ttyd-src && HEAD=$(git rev-parse HEAD) && echo "ttyd commit=$HEAD" && test "$HEAD" = "40e79c706be14029b391f369bee6613c31667abb"
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release 2>&1 | tee ../ttyd-cfg.log
-          cmake --build build -j"$(nproc)" 2>&1 | tee ../ttyd-build.log
-          file build/ttyd | tee ../ttyd-file.txt
-          ldd build/ttyd | tee ../ttyd-ldd.txt
-          sha256sum build/ttyd | tee ../ttyd-sha.txt
-          sudo install -m755 build/ttyd ../rootfs/usr/bin/ttyd
-          cd ..
-          echo "assert: in-rootfs ttyd --version (no fallback)"
+          DEB=ttyd_1.7.7-8_${{ matrix.debarch }}.deb
+          URL=https://deb.debian.org/debian/pool/main/t/ttyd/$DEB
+          echo "ttyd deb: $URL"
+          sudo wget -q $URL -O rootfs/tmp/ttyd.deb
+          sudo sha256sum rootfs/tmp/ttyd.deb | tee ttyd-deb-sha.txt
+          sudo chroot rootfs /usr/bin/dpkg -i /tmp/ttyd.deb
+          sudo chroot rootfs /usr/bin/dpkg-query -W -f='${Status}\n' ttyd
           sudo chroot rootfs /usr/bin/ttyd --version
+          sudo rm -f rootfs/tmp/ttyd.deb
 
       - name: XFCE dpkg asserts + evidence logs (present/absent hard-fail)
         run: |
@@ -66,17 +63,18 @@ jobs:
           sudo chroot rootfs /usr/bin/dpkg-query -W > dpkg-query-W.txt 2>&1
           sudo chroot rootfs /usr/bin/dpkg-query -l > dpkg-query-l.txt 2>&1 || true
           grep -i xfce dpkg-query-l.txt > dpkg-xfce.txt || true
-          for pkg in xfce4 xfce4-settings xfwm4 xfce4-panel xfdesktop4 thunar mousepad; do
-            sudo chroot rootfs /usr/bin/dpkg-query -W $pkg >/dev/null 2>&1 || { echo "MISSING PRESENT-SET: $pkg"; exit 1; }
-            echo "present OK: $pkg"
+          for pkg in xfce4 xfce4-settings xfwm4 xfce4-panel xfdesktop4 thunar mousepad ttyd; do
+            ST=$(sudo chroot rootfs /usr/bin/dpkg-query -W -f='${Status}' $pkg 2>/dev/null || true)
+            case "$ST" in *"install ok installed"*) echo "present OK: $pkg";; *) echo "MISSING PRESENT-SET: $pkg (status='$ST')"; exit 1;; esac
           done
           for pkg in xfce4-goodies openbox tint2 pcmanfm ristretto xfce4-terminal parole; do
-            if sudo chroot rootfs /usr/bin/dpkg-query -W $pkg >/dev/null 2>&1; then echo "FORBIDDEN PRESENT: $pkg"; exit 1; fi
-            echo "absent OK: $pkg"
+            ST=$(sudo chroot rootfs /usr/bin/dpkg-query -W -f='${Status}' $pkg 2>/dev/null || true)
+            case "$ST" in *"install ok installed"*) echo "FORBIDDEN PRESENT: $pkg"; exit 1;; *) echo "absent OK: $pkg";; esac
           done
-          if sudo chroot rootfs /usr/bin/dpkg-query -W 'libreoffice*' >/dev/null 2>&1; then echo "FORBIDDEN PRESENT: libreoffice"; exit 1; fi
+          LO=$(sudo chroot rootfs /usr/bin/dpkg-query -W -f='${Status} ${Package}\n' 'libreoffice*' 2>/dev/null | grep "install ok installed" || true)
+          if [ -n "$LO" ]; then echo "FORBIDDEN PRESENT: libreoffice ($LO)"; exit 1; fi
           echo "absent OK: libreoffice*"
-          test -x rootfs/usr/bin/ttyd && echo "ttyd executable present (asserted in-rootfs in ttyd step)" 
+          test -x rootfs/usr/bin/ttyd && echo "ttyd executable present" 
 
       - name: Write gbos-xsession.sh (XFCE session) + X11 runtime dirs
         run: |
@@ -112,5 +110,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG=build-${{ github.run_id }}-rootfs-${{ matrix.arch }}
-          gh release create $TAG --prerelease --title "rootfs ${{ matrix.arch }} ${{ github.run_id }}" --notes "debootstrap trixie (snapshot-pinned) minbase ${{ matrix.arch }}; actions artifact quota exhausted on account" rootfs-${{ matrix.arch }}.tar.gz sha256sums.txt snapshot-pin.txt apt-depends-xfce4.txt apt-show-xfce4.txt apt-policy-wayland.txt dpkg-query-W.txt dpkg-xfce.txt ttyd-ldd.txt ttyd-file.txt ttyd-sha.txt tar-listing.txt rootfs-du.txt 2>/dev/null || gh release upload $TAG rootfs-${{ matrix.arch }}.tar.gz sha256sums.txt snapshot-pin.txt apt-depends-xfce4.txt apt-show-xfce4.txt apt-policy-wayland.txt dpkg-query-W.txt dpkg-xfce.txt ttyd-ldd.txt ttyd-file.txt ttyd-sha.txt tar-listing.txt rootfs-du.txt --clobber
+          gh release create $TAG --prerelease --title "rootfs ${{ matrix.arch }} ${{ github.run_id }}" --notes "debootstrap trixie (snapshot-pinned) minbase ${{ matrix.arch }}; actions artifact quota exhausted on account" rootfs-${{ matrix.arch }}.tar.gz sha256sums.txt snapshot-pin.txt apt-depends-xfce4.txt apt-show-xfce4.txt apt-policy-wayland.txt dpkg-query-W.txt dpkg-xfce.txt ttyd-deb-sha.txt tar-listing.txt rootfs-du.txt 2>/dev/null || gh release upload $TAG rootfs-${{ matrix.arch }}.tar.gz sha256sums.txt snapshot-pin.txt apt-depends-xfce4.txt apt-show-xfce4.txt apt-policy-wayland.txt dpkg-query-W.txt dpkg-xfce.txt ttyd-deb-sha.txt tar-listing.txt rootfs-du.txt --clobber
           gh release view $TAG --json url,tagName --jq .url

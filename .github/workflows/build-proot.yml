@@ -38,7 +38,7 @@ jobs:
             if [ "$ABI" = arm64 ]; then TRIPLE=aarch64-linux-android35; else TRIPLE=x86_64-linux-android35; fi
             mkdir -p stage-$ABI/lib/pkgconfig stage-$ABI/include
             cp config-host.h stage-$ABI/include/config.h
-            sed -i '/#define HAVE_CRYPT_H/d' stage-$ABI/include/config.h
+            sed -i -E '/^#define HAVE_CRYPT(_H|_R|_RN)?[[:space:]]/d' stage-$ABI/include/config.h
             sed -i -E '/^#define HAVE_(SHADOW_H|SYS_SYSCTL_H)[[:space:]]/d' stage-$ABI/include/config.h
             if grep -E "^#define HAVE_(SHADOW|CRYPT|SYS_SYSCTL)" stage-$ABI/include/config.h; then echo 'FAIL: bionic-missing header define remains'; exit 1; fi
             sed -i -E '/^#define (uint_t|uid_t|gid_t|off_t|dev_t|ino_t|mode_t|pid_t|size_t|ssize_t|uint8_t|uint16_t|uint32_t|uint64_t|int8_t|int16_t|int32_t|int64_t|u_char|u_short|u_int|u_long|caddr_t)[[:space:]]/d' stage-$ABI/include/config.h
@@ -67,6 +67,9 @@ jobs:
           TC=$NDK/toolchains/llvm/prebuilt/linux-x86_64
           PC=$(find stage-arm64 -name talloc.pc | head -n1); echo "talloc.pc=$PC"; export PKG_CONFIG_PATH=$(dirname $PC)
           make -C proot-src/src distclean 2>/dev/null || true
+          set -o pipefail
+          if command -v swig >/dev/null; then echo "FAIL: swig present on runner (python ext would build)"; exit 1; fi
+          export LDFLAGS="-static -Wl,-z,max-page-size=16384"
           make -C proot-src/src -j"$(nproc)" \
             CC=$TC/bin/aarch64-linux-android35-clang \
             LD=$TC/bin/aarch64-linux-android35-clang \
@@ -74,7 +77,6 @@ jobs:
             OBJCOPY=$TC/bin/llvm-objcopy \
             OBJDUMP=$TC/bin/llvm-objdump \
             WITHOUT_PYTHON=1 \
-            LDFLAGS="-static -Wl,-z,max-page-size=16384" \
             2>&1 | tee build-arm64.log
           ls -la proot-src/src/proot
           mkdir -p out-arm64 && cp proot-src/src/proot out-arm64/proot-arm64
@@ -96,6 +98,9 @@ jobs:
           TC=$NDK/toolchains/llvm/prebuilt/linux-x86_64
           PC=$(find stage-x86_64 -name talloc.pc | head -n1); echo "talloc.pc=$PC"; export PKG_CONFIG_PATH=$(dirname $PC)
           make -C proot-src/src distclean 2>/dev/null || true
+          set -o pipefail
+          if command -v swig >/dev/null; then echo "FAIL: swig present on runner (python ext would build)"; exit 1; fi
+          export LDFLAGS="-static -Wl,-z,max-page-size=16384"
           make -C proot-src/src -j"$(nproc)" \
             CC=$TC/bin/x86_64-linux-android35-clang \
             LD=$TC/bin/x86_64-linux-android35-clang \
@@ -103,7 +108,6 @@ jobs:
             OBJCOPY=$TC/bin/llvm-objcopy \
             OBJDUMP=$TC/bin/llvm-objdump \
             WITHOUT_PYTHON=1 \
-            LDFLAGS="-static -Wl,-z,max-page-size=16384" \
             2>&1 | tee build-x86_64.log
           ls -la proot-src/src/proot
           mkdir -p out-x86_64 && cp proot-src/src/proot out-x86_64/proot-x86_64
