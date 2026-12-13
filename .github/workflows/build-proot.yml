@@ -38,11 +38,12 @@ jobs:
             if [ "$ABI" = arm64 ]; then TRIPLE=aarch64-linux-android35; else TRIPLE=x86_64-linux-android35; fi
             mkdir -p stage-$ABI/lib/pkgconfig stage-$ABI/include
             cp config-host.h stage-$ABI/include/config.h
+            sed -i '/#define HAVE_CRYPT_H/d' stage-$ABI/include/config.h
             cp talloc-2.4.4/talloc.h stage-$ABI/include/
             cp talloc-2.4.4/lib/replace/replace.h stage-$ABI/include/ 2>/dev/null || true
             cp -r talloc-2.4.4/lib/replace stage-$ABI/include/replace_inc 2>/dev/null || true
-            $TC/bin/$TRIPLE-clang -O2 -DHAVE_CONFIG_H -I stage-$ABI/include -I talloc-2.4.4 -I talloc-2.4.4/lib/replace -c talloc-2.4.4/talloc.c -o stage-$ABI/talloc.o
-            $TC/bin/$TRIPLE-clang -O2 -DHAVE_CONFIG_H -I stage-$ABI/include -I talloc-2.4.4 -I talloc-2.4.4/lib/replace -c talloc-2.4.4/lib/replace/replace.c -o stage-$ABI/replace.o
+            $TC/bin/$TRIPLE-clang -O2 -DHAVE_CONFIG_H -D__STDC_WANT_LIB_EXT1__=1 -I stage-$ABI/include -I talloc-2.4.4 -I talloc-2.4.4/lib/replace -c talloc-2.4.4/talloc.c -o stage-$ABI/talloc.o
+            $TC/bin/$TRIPLE-clang -O2 -DHAVE_CONFIG_H -D__STDC_WANT_LIB_EXT1__=1 -I stage-$ABI/include -I talloc-2.4.4 -I talloc-2.4.4/lib/replace -c talloc-2.4.4/lib/replace/replace.c -o stage-$ABI/replace.o
             $TC/bin/llvm-ar rcs stage-$ABI/lib/libtalloc.a stage-$ABI/talloc.o stage-$ABI/replace.o
             sed -e "s|@PREFIX@|$PWD/stage-$ABI|g" > stage-$ABI/lib/pkgconfig/talloc.pc <<EOF
           prefix=@PREFIX@
