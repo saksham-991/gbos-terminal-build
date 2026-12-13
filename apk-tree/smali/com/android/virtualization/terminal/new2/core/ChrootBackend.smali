@@ -2128,6 +2128,45 @@
     const-string v1, "spawnLogged started"
 
     invoke-static {v1}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->logE(Ljava/lang/String;)V
+
+    const-wide/16 v1, 0x3e8
+
+    invoke-static {v1, v2}, Ljava/lang/Thread;->sleep(J)V
+
+    invoke-virtual {v0}, Ljava/lang/Process;->isAlive()Z
+
+    move-result v1
+
+    if-eqz v1, :cond_alive
+
+    const-string v1, "spawnLogged alive after 1s"
+
+    invoke-static {v1}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->logE(Ljava/lang/String;)V
+
+    goto :goto_spawned
+
+    :cond_alive
+    invoke-virtual {v0}, Ljava/lang/Process;->exitValue()I
+
+    move-result v1
+
+    new-instance v2, Ljava/lang/StringBuilder;
+
+    const-string v3, "spawnLogged died exit="
+
+    invoke-direct {v2, v3}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {v2, v1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    move-result-object v2
+
+    invoke-virtual {v2}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object v1
+
+    invoke-static {v1}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->logE(Ljava/lang/String;)V
+
+    :goto_spawned
     :try_end_0
     .catch Ljava/lang/Throwable; {:try_start_0 .. :try_end_0} :catch_0
 
