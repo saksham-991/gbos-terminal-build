@@ -25,55 +25,39 @@ jobs:
         run: |
           git clone --branch v5.4.0 --recurse-submodules --depth 100 https://github.com/proot-me/proot.git proot-src
           cd proot-src && git rev-parse HEAD | tee ../proot-commit.txt
-          cd .. && wget -q https://www.samba.org/ftp/talloc/talloc-2.4.2.tar.gz && sha256sum talloc-2.4.2.tar.gz | tee talloc-sha.txt && tar xzf talloc-2.4.2.tar.gz
+          cd proot-src && git rev-parse HEAD > ../proot-commit.txt
 
-      - name: Build talloc static arm64-v8a
+      - name: Build talloc static (manual cross-compile, waf only for config.h)
         run: |
+          wget -q https://www.samba.org/ftp/talloc/talloc-2.4.4.tar.gz && sha256sum talloc-2.4.4.tar.gz | tee talloc-sha.txt
+          tar xzf talloc-2.4.4.tar.gz
+          cd talloc-2.4.4 && CC=gcc ./configure --prefix=/usr >/dev/null 2>&1 || true
+          CFG=$(find . -name config.h | head -n1); echo "config.h=$CFG"; cp "$CFG" ../config-host.h; wc -l ../config-host.h
+          cd ..
           TC=$NDK/toolchains/llvm/prebuilt/linux-x86_64
-          cat > cross-arm64.txt <<EOF
-          [binaries]
-          c = '$TC/bin/aarch64-linux-android35-clang'
-          ar = '$TC/bin/llvm-ar'
-          strip = '$TC/bin/llvm-strip'
-          pkg-config = 'pkg-config'
-          [properties]
-          needs_exe_wrapper = true
-          [host_machine]
-          system = 'android'
-          cpu_family = 'aarch64'
-          cpu = 'aarch64'
-          endian = 'little'
-          [built-in options]
-          default_library = 'static'
+          for ABI in arm64 x86_64; do
+            if [ "$ABI" = arm64 ]; then TRIPLE=aarch64-linux-android35; else TRIPLE=x86_64-linux-android35; fi
+            mkdir -p stage-$ABI/lib/pkgconfig stage-$ABI/include
+            cp config-host.h stage-$ABI/include/config.h
+            cp talloc-2.4.4/talloc.h stage-$ABI/include/
+            cp talloc-2.4.4/lib/replace/replace.h stage-$ABI/include/ 2>/dev/null || true
+            cp -r talloc-2.4.4/lib/replace stage-$ABI/include/replace_inc 2>/dev/null || true
+            $TC/bin/$TRIPLE-clang -O2 -DHAVE_CONFIG_H -I stage-$ABI/include -I talloc-2.4.4 -I talloc-2.4.4/lib/replace -c talloc-2.4.4/talloc.c -o stage-$ABI/talloc.o
+            $TC/bin/$TRIPLE-clang -O2 -DHAVE_CONFIG_H -I stage-$ABI/include -I talloc-2.4.4 -I talloc-2.4.4/lib/replace -c talloc-2.4.4/lib/replace/replace.c -o stage-$ABI/replace.o
+            $TC/bin/llvm-ar rcs stage-$ABI/lib/libtalloc.a stage-$ABI/talloc.o stage-$ABI/replace.o
+            sed -e "s|@PREFIX@|$PWD/stage-$ABI|g" > stage-$ABI/lib/pkgconfig/talloc.pc <<EOF
+          prefix=@PREFIX@
+          exec_prefix=\${prefix}
+          libdir=\${exec_prefix}/lib
+          includedir=\${prefix}/include
+          Name: talloc
+          Description: Samba talloc (manual static cross-build for proot)
+          Version: 2.4.4
+          Libs: -L\${libdir} -ltalloc
+          Cflags: -I\${includedir}
           EOF
-          meson setup talloc-build-arm64 talloc-2.4.2 --cross-file cross-arm64.txt --prefix=$PWD/stage-arm64 -Dpython=disabled 2>&1 | tee talloc-cfg-arm64.log
-          ninja -C talloc-build-arm64 2>&1 | tee talloc-build-arm64.log
-          meson install -C talloc-build-arm64
-          find stage-arm64 -name "talloc.pc" -o -name "libtalloc.a"; test -n "$(find stage-arm64 -name talloc.pc | head -n1)"
-
-      - name: Build talloc static x86_64
-        run: |
-          TC=$NDK/toolchains/llvm/prebuilt/linux-x86_64
-          cat > cross-x86_64.txt <<EOF
-          [binaries]
-          c = '$TC/bin/x86_64-linux-android35-clang'
-          ar = '$TC/bin/llvm-ar'
-          strip = '$TC/bin/llvm-strip'
-          pkg-config = 'pkg-config'
-          [properties]
-          needs_exe_wrapper = true
-          [host_machine]
-          system = 'android'
-          cpu_family = 'x86_64'
-          cpu = 'x86_64'
-          endian = 'little'
-          [built-in options]
-          default_library = 'static'
-          EOF
-          meson setup talloc-build-x86_64 talloc-2.4.2 --cross-file cross-x86_64.txt --prefix=$PWD/stage-x86_64 -Dpython=disabled 2>&1 | tee talloc-cfg-x86_64.log
-          ninja -C talloc-build-x86_64 2>&1 | tee talloc-build-x86_64.log
-          meson install -C talloc-build-x86_64
-          find stage-x86_64 -name "talloc.pc" -o -name "libtalloc.a"; test -n "$(find stage-x86_64 -name talloc.pc | head -n1)"
+            echo "stage-$ABI:"; ls -la stage-$ABI/lib stage-$ABI/lib/pkgconfig stage-$ABI/include
+          done
 
       - name: Build proot arm64-v8a (static, 16K page)
         run: |
