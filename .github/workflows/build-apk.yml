@@ -33,8 +33,12 @@ jobs:
       - name: Download apktool 3.0.3
         run: |
           wget -q https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar -O apktool.jar
+          echo "dbf930b076c6b9be08d57c449cacefc3bdd6b71ebd59b3066fc0e1f5b14f9423  apktool.jar" | sha256sum -c -
           printf '#!/bin/sh\nexec java -jar "$PWD/apktool.jar" "$@"\n' > apktool-bin && chmod +x apktool-bin
           ./apktool-bin --version
+
+      - name: Smali literal gate (const-wide/4 + const/4 range)
+        run: python3 scripts/check_smali_literals.py apk-tree/smali
 
       - name: Build unsigned APK (apktool b)
         run: |

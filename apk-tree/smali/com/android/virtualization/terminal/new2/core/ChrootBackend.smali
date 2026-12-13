@@ -334,19 +334,19 @@
 
     aput-object v3, v1, v2
 
-    const/4 v2, 0x8
+    const/16 v2, 0x8
 
     const-string v3, "/data/adb/ap/bin/su"
 
     aput-object v3, v1, v2
 
-    const/4 v2, 0x9
+    const/16 v2, 0x9
 
     const-string v3, "/data/adb/magisk/magisk"
 
     aput-object v3, v1, v2
 
-    const/4 v2, 0xa
+    const/16 v2, 0xa
 
     const-string v3, "su"
 
@@ -372,7 +372,7 @@
 
     const/4 v4, 0x0
 
-    const/4 v5, 0x9
+    const/16 v5, 0x9
 
     if-ne v2, v5, :cond_3
 
@@ -2453,37 +2453,37 @@
 
     aput-object v1, v0, v2
 
-    const/4 v2, 0x8
+    const/16 v2, 0x8
 
     const-string v1, "/sys"
 
     aput-object v1, v0, v2
 
-    const/4 v2, 0x9
+    const/16 v2, 0x9
 
     const-string v1, "-b"
 
     aput-object v1, v0, v2
 
-    const/4 v2, 0xa
+    const/16 v2, 0xa
 
     const-string v1, "/dev/dri"
 
     aput-object v1, v0, v2
 
-    const/4 v2, 0xb
+    const/16 v2, 0xb
 
     const-string v1, "-b"
 
     aput-object v1, v0, v2
 
-    const/4 v2, 0xc
+    const/16 v2, 0xc
 
     const-string v1, "/dev/kgsl-3d0"
 
     aput-object v1, v0, v2
 
-    const/4 v2, 0xd
+    const/16 v2, 0xd
 
     const-string v1, "-b"
 
@@ -2499,11 +2499,11 @@
 
     move-result-object v1
 
-    const/4 v2, 0xe
+    const/16 v2, 0xe
 
     aput-object v1, v0, v2
 
-    const/4 v2, 0xf
+    const/16 v2, 0xf
 
     const-string v1, "-w"
 
