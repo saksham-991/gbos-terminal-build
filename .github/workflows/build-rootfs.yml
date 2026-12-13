@@ -3,6 +3,9 @@ name: build-rootfs
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   rootfs:
     strategy:
@@ -34,7 +37,7 @@ jobs:
       - name: Ensure script(1) from util-linux + prune
         run: |
           sudo chroot rootfs /usr/bin/apt-get -o Acquire::Check-Valid-Until=false update
-          sudo chroot rootfs /usr/bin/apt-get -o Acquire::Check-Valid-Until=false install -y --no-install-recommends util-linux procps xwayland x11-utils fonts-dejavu-core xfce4 mousepad libuv1t64 libjson-c5 libwebsockets-evlib-uv libcap2 libssl3t64 zlib1g
+          sudo chroot rootfs /usr/bin/apt-get -o Acquire::Check-Valid-Until=false install -y --no-install-recommends util-linux procps xwayland x11-utils fonts-dejavu-core mesa-utils xfce4 mousepad libuv1t64 libjson-c5 libwebsockets-evlib-uv libcap2 libssl3t64 zlib1g
           ls -l rootfs/usr/bin/script rootfs/usr/bin/bash
           sudo rm -rf rootfs/usr/share/doc/* rootfs/usr/share/man/* rootfs/usr/share/info/* \
             rootfs/var/lib/apt/lists/* rootfs/var/cache/apt/* rootfs/var/log/* \
@@ -96,7 +99,7 @@ jobs:
           sudo tar -czf rootfs-${{ matrix.arch }}.tar.gz -C rootfs .
           sha256sum rootfs-${{ matrix.arch }}.tar.gz > sha256sums.txt
           tar -tzf rootfs-${{ matrix.arch }}.tar.gz > tar-listing.txt
-          for f in ./usr/bin/script ./usr/bin/bash ./usr/bin/apt-get ./usr/bin/ttyd ./usr/bin/Xwayland ./usr/bin/xfce4-session ./usr/bin/xfwm4 ./usr/bin/xfdesktop ./usr/bin/thunar ./usr/bin/mousepad; do
+          for f in ./usr/bin/script ./usr/bin/bash ./usr/bin/apt-get ./usr/bin/ttyd ./usr/bin/Xwayland ./usr/bin/xfce4-session ./usr/bin/xfwm4 ./usr/bin/xfdesktop ./usr/bin/thunar ./usr/bin/mousepad ./usr/bin/glxinfo; do
             grep -qx "$f" tar-listing.txt || { echo "MISSING IN TAR: $f"; exit 1; }
             echo "tar OK: $f"
           done
@@ -110,5 +113,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG=build-${{ github.run_id }}-rootfs-${{ matrix.arch }}
-          gh release create $TAG --repo ${{ github.repository }} --prerelease --title "rootfs ${{ matrix.arch }} ${{ github.run_id }}" --notes "debootstrap trixie (snapshot-pinned) minbase ${{ matrix.arch }}; actions artifact quota exhausted on account" rootfs-${{ matrix.arch }}.tar.gz sha256sums.txt snapshot-pin.txt apt-depends-xfce4.txt apt-show-xfce4.txt apt-policy-wayland.txt dpkg-query-W.txt dpkg-xfce.txt ttyd-deb-sha.txt tar-listing.txt rootfs-du.txt 2>/dev/null || gh release upload $TAG --repo ${{ github.repository }} rootfs-${{ matrix.arch }}.tar.gz sha256sums.txt snapshot-pin.txt apt-depends-xfce4.txt apt-show-xfce4.txt apt-policy-wayland.txt dpkg-query-W.txt dpkg-xfce.txt ttyd-deb-sha.txt tar-listing.txt rootfs-du.txt --clobber
+          gh release create $TAG --repo ${{ github.repository }} --prerelease --title "rootfs ${{ matrix.arch }} ${{ github.run_id }}" --notes "debootstrap trixie (snapshot-pinned) minbase ${{ matrix.arch }}; actions artifact quota exhausted on account" rootfs-${{ matrix.arch }}.tar.gz sha256sums.txt snapshot-pin.txt apt-depends-xfce4.txt apt-show-xfce4.txt apt-policy-wayland.txt dpkg-query-W.txt dpkg-xfce.txt ttyd-deb-sha.txt tar-listing.txt rootfs-du.txt || gh release upload $TAG --repo ${{ github.repository }} rootfs-${{ matrix.arch }}.tar.gz sha256sums.txt snapshot-pin.txt apt-depends-xfce4.txt apt-show-xfce4.txt apt-policy-wayland.txt dpkg-query-W.txt dpkg-xfce.txt ttyd-deb-sha.txt tar-listing.txt rootfs-du.txt --clobber
           gh release view $TAG --repo ${{ github.repository }} --json url,tagName --jq .url

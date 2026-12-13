@@ -3,6 +3,9 @@ name: build-proot
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -13,6 +16,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y git make wget unzip python3 file meson ninja-build pkg-config
+          sudo apt-get remove -y swig 2>/dev/null || true
+          if command -v swig >/dev/null; then echo 'FAIL: swig still present after removal'; exit 1; fi
           echo STARTED $(date -u +%FT%TZ)
 
       - name: Download Android NDK r29
