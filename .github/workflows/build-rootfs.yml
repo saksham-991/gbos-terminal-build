@@ -32,7 +32,7 @@ jobs:
       - name: Ensure script(1) from util-linux + prune
         run: |
           sudo chroot rootfs /usr/bin/apt-get update
-          sudo chroot rootfs /usr/bin/apt-get install -y --no-install-recommends util-linux procps
+          sudo chroot rootfs /usr/bin/apt-get install -y --no-install-recommends util-linux procps ttyd
           ls -l rootfs/usr/bin/script rootfs/usr/bin/bash
           sudo rm -rf rootfs/usr/share/doc/* rootfs/usr/share/man/* rootfs/usr/share/info/* \
             rootfs/var/lib/apt/lists/* rootfs/var/cache/apt/* rootfs/var/log/* \
@@ -44,11 +44,13 @@ jobs:
         run: |
           sudo tar -czf rootfs-${{ matrix.arch }}.tar.gz -C rootfs .
           sha256sum rootfs-${{ matrix.arch }}.tar.gz
-          tar -tzf rootfs-${{ matrix.arch }}.tar.gz | grep -E "^\./usr/bin/(script|bash|apt-get)$"
+          tar -tzf rootfs-${{ matrix.arch }}.tar.gz | grep -E "^\./usr/bin/(script|bash|apt-get|ttyd)$"
           ls -lh rootfs-${{ matrix.arch }}.tar.gz
 
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: rootfs-${{ matrix.arch }}
-          path: rootfs-${{ matrix.arch }}.tar.gz
+      - name: Publish release asset (artifact quota workaround)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=build-${{ github.run_id }}-rootfs-${{ matrix.arch }}
+          gh release create $TAG --prerelease --title "rootfs ${{ matrix.arch }} ${{ github.run_id }}" --notes "debootstrap bookworm minbase ${{ matrix.arch }}; actions artifact quota exhausted on account" rootfs-${{ matrix.arch }}.tar.gz || gh release upload $TAG rootfs-${{ matrix.arch }}.tar.gz --clobber
+          gh release view $TAG --json url,tagName --jq .url

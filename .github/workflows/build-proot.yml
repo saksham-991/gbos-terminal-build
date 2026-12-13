@@ -48,8 +48,8 @@ jobs:
           EOF
           meson setup talloc-build-arm64 talloc-2.4.2 --cross-file cross-arm64.txt --prefix=$PWD/stage-arm64 -Dpython=disabled 2>&1 | tee talloc-cfg-arm64.log
           ninja -C talloc-build-arm64 2>&1 | tee talloc-build-arm64.log
-          meson install -C talloc-build-arm64 --destdir $PWD/stage-arm64 2>&1 | tail -n5 || ninja -C talloc-build-arm64 install
-          find stage-arm64 -name "talloc.pc" -o -name "libtalloc.a" | head
+          meson install -C talloc-build-arm64
+          find stage-arm64 -name "talloc.pc" -o -name "libtalloc.a"; test -n "$(find stage-arm64 -name talloc.pc | head -n1)"
 
       - name: Build talloc static x86_64
         run: |
@@ -72,14 +72,13 @@ jobs:
           EOF
           meson setup talloc-build-x86_64 talloc-2.4.2 --cross-file cross-x86_64.txt --prefix=$PWD/stage-x86_64 -Dpython=disabled 2>&1 | tee talloc-cfg-x86_64.log
           ninja -C talloc-build-x86_64 2>&1 | tee talloc-build-x86_64.log
-          meson install -C talloc-build-x86_64 --destdir $PWD/stage-x86_64 2>&1 | tail -n5 || ninja -C talloc-build-x86_64 install
-          find stage-x86_64 -name "talloc.pc" -o -name "libtalloc.a" | head
+          meson install -C talloc-build-x86_64
+          find stage-x86_64 -name "talloc.pc" -o -name "libtalloc.a"; test -n "$(find stage-x86_64 -name talloc.pc | head -n1)"
 
       - name: Build proot arm64-v8a (static, 16K page)
         run: |
           TC=$NDK/toolchains/llvm/prebuilt/linux-x86_64
-          export PKG_CONFIG_PATH=$PWD/stage-arm64/lib/pkgconfig:$PWD/stage-arm64/lib/aarch64-linux-android/pkgconfig
-          find stage-arm64 -name talloc.pc
+          PC=$(find stage-arm64 -name talloc.pc | head -n1); echo "talloc.pc=$PC"; export PKG_CONFIG_PATH=$(dirname $PC)
           make -C proot-src/src distclean 2>/dev/null || true
           make -C proot-src/src -j"$(nproc)" \
             CC=$TC/bin/aarch64-linux-android35-clang \
@@ -99,8 +98,7 @@ jobs:
       - name: Build proot x86_64 (static, 16K page)
         run: |
           TC=$NDK/toolchains/llvm/prebuilt/linux-x86_64
-          export PKG_CONFIG_PATH=$PWD/stage-x86_64/lib/pkgconfig:$PWD/stage-x86_64/lib/x86_64-linux-android/pkgconfig
-          find stage-x86_64 -name talloc.pc
+          PC=$(find stage-x86_64 -name talloc.pc | head -n1); echo "talloc.pc=$PC"; export PKG_CONFIG_PATH=$(dirname $PC)
           make -C proot-src/src distclean 2>/dev/null || true
           make -C proot-src/src -j"$(nproc)" \
             CC=$TC/bin/x86_64-linux-android35-clang \
@@ -117,14 +115,10 @@ jobs:
           $TC/bin/llvm-readelf -h -d -l out-x86_64/proot-x86_64 | grep -E "Class:|NEEDED|LOAD|RUNPATH" || true
           sha256sum out-x86_64/proot-x86_64
 
-      - name: Upload artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: proot-binaries
-          path: |
-            out-arm64/proot-arm64
-            out-x86_64/proot-x86_64
-            proot-commit.txt
-            talloc-sha.txt
-            build-arm64.log
-            build-x86_64.log
+      - name: Publish release assets (artifact quota workaround)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=build-${{ github.run_id }}-proot
+          gh release create $TAG --prerelease --title "proot build ${{ github.run_id }}" --notes "upstream proot-me v5.4.0 static build; actions artifact quota exhausted on account" out-arm64/proot-arm64 out-x86_64/proot-x86_64 proot-commit.txt talloc-sha.txt || gh release upload $TAG out-arm64/proot-arm64 out-x86_64/proot-x86_64 proot-commit.txt talloc-sha.txt --clobber
+          gh release view $TAG --json url,tagName --jq .url
