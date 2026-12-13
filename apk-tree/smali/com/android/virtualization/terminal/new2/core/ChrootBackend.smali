@@ -2102,7 +2102,7 @@
 
     invoke-interface {v2, v1, p2}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 
-    move-result-object v2
+    move-result-object v3
 
     invoke-static {}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->nativeLibDir()Ljava/lang/String;
 
