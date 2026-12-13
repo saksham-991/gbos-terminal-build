@@ -27,6 +27,12 @@ jobs:
           gh release download build-49157290834-proot --repo ${{ github.repository }} --pattern proot-arm64 --dir /tmp/prootdl
           cp /tmp/prootdl/proot-arm64 apk-tree/lib/arm64-v8a/libproot.so
           echo "bc76d929bffc18ecccaa454af8cd1c6e899e895d7494fb58227ac43e13afe2f2  apk-tree/lib/arm64-v8a/libproot.so" | sha256sum -c -
+          LTAG=$(gh release list --repo ${{ github.repository }} --limit 30 --json tagName --jq '[.[] | select(.tagName | test("^build-[0-9]+-proot$"))][0].tagName')
+          echo "loader release tag: $LTAG"
+          gh release download $LTAG --repo ${{ github.repository }} --pattern "libprootloader-arm64.so" --pattern "sha256sums.txt" --dir /tmp/prootdl2
+          cp /tmp/prootdl2/libprootloader-arm64.so apk-tree/lib/arm64-v8a/libprootloader.so
+          grep "libprootloader-arm64" /tmp/prootdl2/sha256sums.txt | sed 's|out-arm64/libprootloader-arm64.so|apk-tree/lib/arm64-v8a/libprootloader.so|' | sha256sum -c -
+          ls -l apk-tree/lib/arm64-v8a/
           echo "ae3315cf33a92e5d566a13ff1d91a877ca779eb624a83056412ae446e7cf88d7  apk-tree/assets/chroot-distro.sh" | sha256sum -c -
           ls -lh apk-tree/assets/rootfs-arm64.tar.gz apk-tree/lib/arm64-v8a/
 

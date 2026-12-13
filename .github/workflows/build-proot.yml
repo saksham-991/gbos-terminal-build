@@ -91,6 +91,7 @@ jobs:
             2>&1 | tee build-arm64.log
           ls -la proot-src/src/proot
           mkdir -p out-arm64 && cp proot-src/src/proot out-arm64/proot-arm64
+          cp proot-src/src/loader/loader out-arm64/libprootloader-arm64.so && sha256sum out-arm64/libprootloader-arm64.so
           $TC/bin/llvm-strip out-arm64/proot-arm64
           $TC/bin/llvm-readelf -h -d -l out-arm64/proot-arm64 > readelf-arm64.txt 2>&1; grep -E "Class:|NEEDED|LOAD|RUNPATH" readelf-arm64.txt || true
           file out-arm64/proot-arm64 | tee file-arm64.txt
@@ -123,6 +124,7 @@ jobs:
             2>&1 | tee build-x86_64.log
           ls -la proot-src/src/proot
           mkdir -p out-x86_64 && cp proot-src/src/proot out-x86_64/proot-x86_64
+          cp proot-src/src/loader/loader out-x86_64/libprootloader-x86_64.so && sha256sum out-x86_64/libprootloader-x86_64.so
           $TC/bin/llvm-strip out-x86_64/proot-x86_64
           $TC/bin/llvm-readelf -h -d -l out-x86_64/proot-x86_64 > readelf-x86.txt 2>&1; grep -E "Class:|NEEDED|LOAD|RUNPATH" readelf-x86.txt || true
           file out-x86_64/proot-x86_64 | tee file-x86.txt
@@ -143,7 +145,8 @@ jobs:
           set -o pipefail
           TAG=build-${{ github.run_id }}-proot
           cat sha-arm64.txt sha-x86.txt > sha256sums.txt
-          ASSETS="out-arm64/proot-arm64 out-x86_64/proot-x86_64 proot-commit.txt submodule-commits.txt talloc-sha.txt sha256sums.txt config-host.h waf-configure.log readelf-arm64.txt readelf-x86.txt file-arm64.txt file-x86.txt"
+          sha256sum out-arm64/libprootloader-arm64.so out-x86_64/libprootloader-x86_64.so >> sha256sums.txt
+          ASSETS="out-arm64/proot-arm64 out-x86_64/proot-x86_64 out-arm64/libprootloader-arm64.so out-x86_64/libprootloader-x86_64.so proot-commit.txt submodule-commits.txt talloc-sha.txt sha256sums.txt config-host.h waf-configure.log readelf-arm64.txt readelf-x86.txt file-arm64.txt file-x86.txt"
           for f in $ASSETS; do test -s "$f" || { echo "EMPTY/MISSING ASSET $f"; exit 1; }; done
           ls -l $ASSETS
           gh release view $TAG --repo ${{ github.repository }} >/dev/null 2>&1 || gh release create $TAG --repo ${{ github.repository }} --prerelease --title "proot build ${{ github.run_id }}" --notes "upstream proot-me v5.4.0 static build; actions artifact quota exhausted on account"
