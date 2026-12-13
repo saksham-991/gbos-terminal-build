@@ -95,7 +95,7 @@ jobs:
           sudo chmod 1777 rootfs/tmp/.X11-unix rootfs/tmp
           ls -l rootfs/usr/local/bin/gbos-xsession.sh
 
-      - name: Pack + proof (per-file tar asserts + size budget 256MiB)
+      - name: Pack + proof (per-file tar asserts + size budget 320MiB)
         run: |
           set -o pipefail
           sudo du -sb rootfs | tee rootfs-du.txt
@@ -117,8 +117,8 @@ jobs:
           tar -tvzf rootfs-${{ matrix.arch }}.tar.gz | grep "gbos-xsession.sh" | grep -q "^-rwxr-xr-x" || { echo "FAIL: gbos-xsession.sh mode not 755 in tar"; exit 1; }
           tar -xzOf rootfs-${{ matrix.arch }}.tar.gz ./usr/local/bin/gbos-xsession.sh | grep -q "exec xfce4-session" || { echo "FAIL: gbos-xsession.sh content"; exit 1; }
           echo "gbos-xsession mode+content OK"
-          SZ=$(stat -c%s rootfs-${{ matrix.arch }}.tar.gz); echo "tar.gz bytes=$SZ budget=268435456"
-          [ "$SZ" -le 268435456 ] || { echo "SIZE BUDGET EXCEEDED"; exit 1; }
+          SZ=$(stat -c%s rootfs-${{ matrix.arch }}.tar.gz); echo "tar.gz bytes=$SZ budget=335544320 (320MiB; weston+vulkan delta +~105MB vs sealed 194.8/201.4MB, owner-ordered GPU bar)"
+          [ "$SZ" -le 335544320 ] || { echo "SIZE BUDGET EXCEEDED"; exit 1; }
           ls -lh rootfs-${{ matrix.arch }}.tar.gz
 
       - name: Publish release asset (create-then-upload, unmasked)
