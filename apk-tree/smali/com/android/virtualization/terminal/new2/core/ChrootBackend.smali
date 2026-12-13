@@ -1936,7 +1936,7 @@
 
     move-result v3
 
-    if-eqz v3, :cond_tarsuccess
+    goto :cond_tarcheck
 
     :cond_tarcheck
     invoke-static {}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->filesDir()Ljava/lang/String;
@@ -1985,7 +1985,25 @@
     goto :cond_2
 
     :cond_tarwarn
-    const-string v0, "installProot: tar exit nonzero but bash+ttyd present (dev-node mknod as app uid), accepting"
+    new-instance v0, Ljava/lang/StringBuilder;
+
+    const-string v1, "installProot: tar exit="
+
+    invoke-direct {v0, v1}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {v0, v3}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    move-result-object v0
+
+    const-string v1, " bash+ttyd verified, accepting"
+
+    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object v0
+
+    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object v0
 
     invoke-static {v0}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->logE(Ljava/lang/String;)V
 
@@ -2048,7 +2066,7 @@
 .end method
 
 .method public static spawnLogged([Ljava/lang/String;Ljava/io/File;Ljava/lang/String;)Ljava/lang/Process;
-    .locals 3
+    .locals 4
 
     :try_start_0
     new-instance v0, Ljava/lang/ProcessBuilder;
@@ -2083,6 +2101,22 @@
     const-string v1, "PROOT_TMP_DIR"
 
     invoke-interface {v2, v1, p2}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+    move-result-object v2
+
+    invoke-static {}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->nativeLibDir()Ljava/lang/String;
+
+    move-result-object v1
+
+    const-string v3, "/libprootloader.so"
+
+    invoke-static {v1, v3}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->join2(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v1
+
+    const-string v3, "PROOT_LOADER"
+
+    invoke-interface {v2, v3, v1}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 
     move-result-object v2
 
