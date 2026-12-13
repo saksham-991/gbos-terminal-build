@@ -25,7 +25,6 @@ jobs:
         run: |
           git clone --branch v5.4.0 --recurse-submodules --depth 100 https://github.com/proot-me/proot.git proot-src
           cd proot-src && git rev-parse HEAD | tee ../proot-commit.txt
-          cd proot-src && git rev-parse HEAD > ../proot-commit.txt
 
       - name: Build talloc static (manual cross-compile, waf only for config.h)
         run: |
