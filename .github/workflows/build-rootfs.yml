@@ -32,7 +32,7 @@ jobs:
       - name: Ensure script(1) from util-linux + prune
         run: |
           sudo chroot rootfs /usr/bin/apt-get update
-          sudo chroot rootfs /usr/bin/apt-get install -y --no-install-recommends util-linux procps xwayland x11-utils fonts-dejavu-core xfce4-session xfwm4 xfce4-panel xfce4-systray-plugin xfce4-whiskermenu-plugin xfdesktop4 xfce4-settings thunar thunar-volman mousepad ristretto xfce4-terminal xfce4-appfinder
+          sudo chroot rootfs /usr/bin/apt-get install -y --no-install-recommends util-linux procps xwayland x11-utils fonts-dejavu-core xfce4
           ls -l rootfs/usr/bin/script rootfs/usr/bin/bash
           sudo rm -rf rootfs/usr/share/doc/* rootfs/usr/share/man/* rootfs/usr/share/info/* \
             rootfs/var/lib/apt/lists/* rootfs/var/cache/apt/* rootfs/var/log/* \
@@ -71,7 +71,9 @@ jobs:
         run: |
           sudo tar -czf rootfs-${{ matrix.arch }}.tar.gz -C rootfs .
           sha256sum rootfs-${{ matrix.arch }}.tar.gz
-          tar -tzf rootfs-${{ matrix.arch }}.tar.gz | grep -E "^\./usr/bin/(script|bash|apt-get|ttyd|Xwayland|xfce4-session|xfwm4|xfdesktop|thunar|mousepad|ristretto|xfce4-terminal|xfce4-appfinder)$"
+          tar -tzf rootfs-${{ matrix.arch }}.tar.gz | grep -E "^\./usr/bin/(script|bash|apt-get|ttyd|Xwayland|xfce4-session|xfwm4|xfdesktop|thunar|mousepad)$"
+          sudo chroot rootfs /usr/bin/dpkg-query -W -f='${Package} ${Version}\n' xfce4 xfce4-settings xfwm4 thunar mousepad fonts-dejavu-core xwayland ttyd 2>&1 || sudo chroot rootfs /usr/bin/dpkg-query -W xfce4 xfce4-settings xfwm4 thunar mousepad fonts-dejavu-core xwayland
+          if sudo chroot rootfs /usr/bin/dpkg-query -W xfce4-goodies >/dev/null 2>&1; then echo "FAIL: xfce4-goodies present"; exit 1; else echo "OK: xfce4-goodies absent"; fi
           tar -tzf rootfs-${{ matrix.arch }}.tar.gz | grep -E "gbos-xsession"
           ls -lh rootfs-${{ matrix.arch }}.tar.gz
 
