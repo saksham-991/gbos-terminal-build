@@ -1,0 +1,85 @@
+name: build-proot
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git make wget unzip python3 file binutils
+          echo STARTED $(date -u +%FT%TZ)
+
+      - name: Download Android NDK r29
+        run: |
+          wget -q https://dl.google.com/android/repository/android-ndk-r29-linux.zip -O ndk.zip
+          unzip -q ndk.zip
+          echo "NDK=$PWD/android-ndk-r29" >> $GITHUB_ENV
+          ls $PWD/android-ndk-r29/toolchains/llvm/prebuilt/linux-x86_64/bin | head
+
+      - name: Clone proot v5.4.0 (record commit)
+        run: |
+          git clone --depth 100 --branch v5.4.0 --recurse-submodules https://github.com/proot-me/proot.git proot-src || \
+          git clone --branch v5.4.0 --recurse-submodules https://github.com/proot-me/proot.git proot-src
+          cd proot-src && git rev-parse HEAD | tee ../proot-commit.txt && git log --oneline -3
+
+      - name: Fetch Termux proot patches (record, best-effort apply)
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/termux/termux-packages.git tp || true
+          cd tp && git sparse-checkout set packages/proot 2>/dev/null || true
+          ls packages/proot/ || true
+          cp packages/proot/*.patch ../proot-src/termux-patches/ 2>/dev/null || mkdir -p ../proot-src/termux-patches && cp packages/proot/*.patch ../proot-src/termux-patches/ || true
+          ls ../proot-src/termux-patches/ || true
+
+      - name: Build proot arm64-v8a (static, 16K page)
+        run: |
+          cd proot-src
+          for p in termux-patches/*.patch; do [ -f "$p" ] && patch -p1 --forward < "$p" || echo "PATCH-FAIL $p (continuing, logged)"; done
+          TC=$NDK/toolchains/llvm/prebuilt/linux-x86_64
+          export CC=$TC/bin/aarch64-linux-android35-clang
+          export HOST_CC=gcc
+          export LDFLAGS="-static -Wl,-z,max-page-size=16384"
+          export CFLAGS="-O2 -static"
+          make -j"$(nproc)" 2>&1 | tee ../build-arm64.log || true
+          ls -la src/proot* 2>/dev/null || ls
+          mkdir -p ../out-arm64
+          BIN=$(find . -maxdepth 3 -name proot -type f | head -n1)
+          echo "BIN=$BIN"
+          cp "$BIN" ../out-arm64/proot-arm64
+          $TC/bin/llvm-strip ../out-arm64/proot-arm64 || strip ../out-arm64/proot-arm64 || true
+          $TC/bin/llvm-readelf -d -l ../out-arm64/proot-arm64 | grep -E "NEEDED|LOAD|RUNPATH" || true
+          sha256sum ../out-arm64/proot-arm64
+
+      - name: Build proot x86_64 (static, 16K page)
+        run: |
+          cd proot-src
+          make distclean 2>/dev/null || make clean 2>/dev/null || true
+          TC=$NDK/toolchains/llvm/prebuilt/linux-x86_64
+          export CC=$TC/bin/x86_64-linux-android35-clang
+          export HOST_CC=gcc
+          export LDFLAGS="-static -Wl,-z,max-page-size=16384"
+          export CFLAGS="-O2 -static"
+          make -j"$(nproc)" 2>&1 | tee ../build-x86_64.log || true
+          mkdir -p ../out-x86_64
+          BIN=$(find . -maxdepth 3 -name proot -type f | head -n1)
+          echo "BIN=$BIN"
+          cp "$BIN" ../out-x86_64/proot-x86_64
+          $TC/bin/llvm-strip ../out-x86_64/proot-x86_64 || strip ../out-x86_64/proot-x86_64 || true
+          $TC/bin/llvm-readelf -d -l ../out-x86_64/proot-x86_64 | grep -E "NEEDED|LOAD|RUNPATH" || true
+          sha256sum ../out-x86_64/proot-x86_64
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: proot-binaries
+          path: |
+            out-arm64/proot-arm64
+            out-x86_64/proot-x86_64
+            proot-commit.txt
+            build-arm64.log
+            build-x86_64.log

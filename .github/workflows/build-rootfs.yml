@@ -1,0 +1,54 @@
+name: build-rootfs
+
+on:
+  workflow_dispatch:
+
+jobs:
+  rootfs:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            debarch: arm64
+          - arch: amd64
+            runner: ubuntu-24.04
+            debarch: amd64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Install debootstrap
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y debootstrap binfmt-support qemu-user-static || sudo apt-get install -y debootstrap
+          echo STARTED $(date -u +%FT%TZ) arch=${{ matrix.debarch }}
+
+      - name: debootstrap bookworm minbase
+        run: |
+          sudo rm -rf rootfs
+          sudo debootstrap --variant=minbase --arch=${{ matrix.debarch }} --no-check-gpg bookworm rootfs http://deb.debian.org/debian
+          ls rootfs/usr/bin/bash rootfs/usr/bin/apt-get
+
+      - name: Ensure script(1) from util-linux + prune
+        run: |
+          sudo chroot rootfs /usr/bin/apt-get update
+          sudo chroot rootfs /usr/bin/apt-get install -y --no-install-recommends util-linux procps
+          ls -l rootfs/usr/bin/script rootfs/usr/bin/bash
+          sudo rm -rf rootfs/usr/share/doc/* rootfs/usr/share/man/* rootfs/usr/share/info/* \
+            rootfs/var/lib/apt/lists/* rootfs/var/cache/apt/* rootfs/var/log/* \
+            rootfs/usr/share/locale/*
+          sudo mkdir -p rootfs/usr/share/locale/C.UTF-8 2>/dev/null || true
+          du -sh rootfs
+
+      - name: Pack + proof
+        run: |
+          sudo tar -czf rootfs-${{ matrix.arch }}.tar.gz -C rootfs .
+          sha256sum rootfs-${{ matrix.arch }}.tar.gz
+          tar -tzf rootfs-${{ matrix.arch }}.tar.gz | grep -E "^\./usr/bin/(script|bash|apt-get)$"
+          ls -lh rootfs-${{ matrix.arch }}.tar.gz
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rootfs-${{ matrix.arch }}
+          path: rootfs-${{ matrix.arch }}.tar.gz
