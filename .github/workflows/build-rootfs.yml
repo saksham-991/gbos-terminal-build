@@ -106,8 +106,14 @@ jobs:
             grep -qx "$f" tar-listing.txt || { echo "MISSING IN TAR: $f"; exit 1; }
             echo "tar OK: $f"
           done
-          grep -qx "./usr/share/vulkan/icd.d/freedreno_icd.${{ matrix.debarch }}.json" tar-listing.txt || { echo "MISSING freedreno ICD for ${{ matrix.debarch }}"; exit 1; }
-          echo "freedreno ICD present: freedreno_icd.${{ matrix.debarch }}.json"
+          echo "icd.d contents:"; grep "icd.d/" tar-listing.txt || true
+          if [ "${{ matrix.debarch }}" = "arm64" ]; then
+            grep -qx "./usr/share/vulkan/icd.d/freedreno_icd.json" tar-listing.txt || { echo "MISSING freedreno_icd.json (arm64)"; exit 1; }
+            echo "freedreno ICD present (arm64): freedreno_icd.json"
+          else
+            grep -qx "./usr/share/vulkan/icd.d/lvp_icd.json" tar-listing.txt || { echo "MISSING icd.d sanity (amd64)"; exit 1; }
+            echo "amd64: no freedreno/Turnip ICD by design (ARM-only); icd.d sanity via lvp_icd.json; runtime freedreno selection is arm64-only, amd64 execution-unproven"
+          fi
           tar -tvzf rootfs-${{ matrix.arch }}.tar.gz | grep "gbos-xsession.sh" | grep -q "^-rwxr-xr-x" || { echo "FAIL: gbos-xsession.sh mode not 755 in tar"; exit 1; }
           tar -xzOf rootfs-${{ matrix.arch }}.tar.gz ./usr/local/bin/gbos-xsession.sh | grep -q "exec xfce4-session" || { echo "FAIL: gbos-xsession.sh content"; exit 1; }
           echo "gbos-xsession mode+content OK"
@@ -125,7 +131,7 @@ jobs:
           REST="sha256sums.txt snapshot-pin.txt apt-depends-xfce4.txt apt-show-xfce4.txt apt-policy-wayland.txt dpkg-query-W.txt dpkg-xfce.txt ttyd-deb-sha.txt tar-listing.txt rootfs-du.txt"
           ls -l $TAR $REST
           test -s "$TAR" || { echo "EMPTY/MISSING TAR $TAR"; exit 1; }
-          gh release create $TAG --repo ${{ github.repository }} --prerelease --title "rootfs ${{ matrix.arch }} ${{ github.run_id }}" --notes "debootstrap trixie (snapshot-pinned) minbase ${{ matrix.arch }}; actions artifact quota exhausted on account"
-          gh release upload $TAG --repo ${{ github.repository }} $TAR
-          for f in $REST; do if [ -s "$f" ]; then gh release upload $TAG --repo ${{ github.repository }} "$f"; else echo "SKIP-EMPTY $f"; fi; done
+          gh release view $TAG --repo ${{ github.repository }} >/dev/null 2>&1 || gh release create $TAG --repo ${{ github.repository }} --prerelease --title "rootfs ${{ matrix.arch }} ${{ github.run_id }}" --notes "debootstrap trixie (snapshot-pinned) minbase ${{ matrix.arch }}; actions artifact quota exhausted on account"
+          gh release upload $TAG --repo ${{ github.repository }} $TAR --clobber
+          for f in $REST; do if [ -s "$f" ]; then gh release upload $TAG --repo ${{ github.repository }} "$f" --clobber; else echo "SKIP-EMPTY $f"; fi; done
           gh release view $TAG --repo ${{ github.repository }} --json url,tagName --jq .url
