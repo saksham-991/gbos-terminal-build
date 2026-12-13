@@ -37,7 +37,7 @@ jobs:
       - name: Ensure script(1) from util-linux + prune
         run: |
           sudo chroot rootfs /usr/bin/apt-get -o Acquire::Check-Valid-Until=false update
-          sudo chroot rootfs /usr/bin/apt-get -o Acquire::Check-Valid-Until=false install -y --no-install-recommends util-linux procps xwayland x11-utils fonts-dejavu-core mesa-utils xfce4 mousepad libuv1t64 libjson-c5 libwebsockets-evlib-uv libcap2 libssl3t64 zlib1g
+          sudo chroot rootfs /usr/bin/apt-get -o Acquire::Check-Valid-Until=false install -y --no-install-recommends util-linux procps xwayland x11-utils fonts-dejavu-core mesa-utils glmark2 vkmark xfce4 mousepad libuv1t64 libjson-c5 libwebsockets-evlib-uv libcap2 libssl3t64 zlib1g
           ls -l rootfs/usr/bin/script rootfs/usr/bin/bash
           sudo rm -rf rootfs/usr/share/doc/* rootfs/usr/share/man/* rootfs/usr/share/info/* \
             rootfs/var/lib/apt/lists/* rootfs/var/cache/apt/* rootfs/var/log/* \
@@ -99,7 +99,7 @@ jobs:
           sudo tar -czf rootfs-${{ matrix.arch }}.tar.gz -C rootfs .
           sha256sum rootfs-${{ matrix.arch }}.tar.gz > sha256sums.txt
           tar -tzf rootfs-${{ matrix.arch }}.tar.gz > tar-listing.txt
-          for f in ./usr/bin/script ./usr/bin/bash ./usr/bin/apt-get ./usr/bin/ttyd ./usr/bin/Xwayland ./usr/bin/xfce4-session ./usr/bin/xfwm4 ./usr/bin/xfdesktop ./usr/bin/thunar ./usr/bin/mousepad ./usr/bin/glxinfo; do
+          for f in ./usr/bin/script ./usr/bin/bash ./usr/bin/apt-get ./usr/bin/ttyd ./usr/bin/Xwayland ./usr/bin/xfce4-session ./usr/bin/xfwm4 ./usr/bin/xfdesktop ./usr/bin/thunar ./usr/bin/mousepad ./usr/bin/glxinfo ./usr/bin/glmark2 ./usr/bin/vkmark; do
             grep -qx "$f" tar-listing.txt || { echo "MISSING IN TAR: $f"; exit 1; }
             echo "tar OK: $f"
           done
