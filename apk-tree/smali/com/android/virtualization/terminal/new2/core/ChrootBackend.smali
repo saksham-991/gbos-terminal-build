@@ -2108,7 +2108,7 @@
 
     move-result-object v1
 
-    const-string v3, "/libprootloader.so"
+    const-string v3, "/prooted.so"
 
     invoke-static {v1, v3}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->join2(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 
@@ -2124,6 +2124,10 @@
     invoke-virtual {v0}, Ljava/lang/ProcessBuilder;->start()Ljava/lang/Process;
 
     move-result-object v0
+
+    const-string v1, "spawnLogged started"
+
+    invoke-static {v1}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->logE(Ljava/lang/String;)V
     :try_end_0
     .catch Ljava/lang/Throwable; {:try_start_0 .. :try_end_0} :catch_0
 
