@@ -3564,7 +3564,7 @@
 
     sget-object v0, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->dialogActivity:Landroid/app/Activity;
 
-    if-eqz v0, :cond_0
+    if-nez v0, :cond_0
 
     return-void
 
