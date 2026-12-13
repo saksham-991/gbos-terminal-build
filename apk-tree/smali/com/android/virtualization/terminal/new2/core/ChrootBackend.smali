@@ -1029,7 +1029,7 @@
 .end method
 
 .method public static copyAsset(Ljava/lang/String;Ljava/io/File;F)J
-    .locals 9
+    .locals 14
 
     invoke-static {}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->ctx()Landroid/content/Context;
 
@@ -1077,29 +1077,29 @@
 
     invoke-virtual {v2, v4, v8, v7}, Ljava/security/MessageDigest;->update([BII)V
 
-    int-to-long v7, v7
+    int-to-long v9, v7
 
-    add-long/2addr v5, v7
+    add-long/2addr v5, v9
 
     invoke-static {}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->totalBytes()J
 
-    move-result-wide v7
+    move-result-wide v9
 
-    const-wide/16 v0, 0x0
+    const-wide/16 v11, 0x0
 
-    cmp-long v0, v7, v0
+    cmp-long v13, v9, v11
 
-    if-lez v0, :goto_0
+    if-lez v13, :goto_0
 
-    long-to-float v0, v5
+    long-to-float v13, v5
 
-    long-to-float v7, v7
+    long-to-float v9, v9
 
-    div-float/2addr v0, v7
+    div-float/2addr v13, v9
 
-    mul-float/2addr v0, p2
+    mul-float/2addr v13, p2
 
-    invoke-static {v0}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->setProgress(F)V
+    invoke-static {v13}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->setProgress(F)V
 
     goto :goto_0
 
