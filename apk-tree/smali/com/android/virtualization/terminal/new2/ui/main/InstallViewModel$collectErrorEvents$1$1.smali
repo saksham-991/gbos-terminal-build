@@ -252,11 +252,11 @@
 
     const/4 v3, 0x2
 
-    if-eq v0, v3, :cond_9
+    if-eq v0, v3, :cond_b
 
     const/4 v3, 0x3
 
-    if-eq v0, v3, :cond_9
+    if-eq v0, v3, :cond_b
 
     const/4 p1, 0x4
 

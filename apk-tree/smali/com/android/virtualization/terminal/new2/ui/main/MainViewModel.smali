@@ -1228,6 +1228,13 @@
 .method public final emitErrorEvent(Lcom/android/virtualization/terminal/new2/ui/main/MainUiState$ErrorHandler;)V
     .locals 8
 
+    instance-of v0, p1, Lcom/android/virtualization/terminal/new2/ui/main/MainUiState$ErrorHandler$ReportBug;
+
+    if-eqz v0, :cond_gbos
+
+    return-void
+
+    :cond_gbos
     instance-of v0, p1, Lcom/android/virtualization/terminal/new2/ui/main/MainUiState$ErrorHandler$OomError;
 
     if-eqz v0, :cond_1

@@ -855,9 +855,7 @@
 
     move-result-object v0
 
-    new-instance v1, Lcom/android/virtualization/terminal/new2/core/VmState$Error;
-
-    invoke-direct {v1, v0}, Lcom/android/virtualization/terminal/new2/core/VmState$Error;-><init>(Ljava/lang/String;)V
+    sget-object v1, Lcom/android/virtualization/terminal/new2/core/VmState$Stopped;->INSTANCE:Lcom/android/virtualization/terminal/new2/core/VmState$Stopped;
 
     invoke-static {v1}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->setVmState(Ljava/lang/Object;)V
 
@@ -1929,9 +1927,7 @@
 
     const-wide/16 v4, 0x1f4
 
-    sget-object v6, Ljava/util/concurrent/TimeUnit;->MILLISECONDS:Ljava/util/concurrent/TimeUnit;
-
-    invoke-static {v4, v5, v6}, Ljava/lang/Thread;->sleep(JLjava/util/concurrent/TimeUnit;)V
+    invoke-static {v4, v5}, Ljava/lang/Thread;->sleep(J)V
 
     goto :goto_0
 
@@ -2080,9 +2076,7 @@
     :cond_1
     const-wide/16 v1, 0x1f4
 
-    sget-object v3, Ljava/util/concurrent/TimeUnit;->MILLISECONDS:Ljava/util/concurrent/TimeUnit;
-
-    invoke-static {v1, v2, v3}, Ljava/lang/Thread;->sleep(JLjava/util/concurrent/TimeUnit;)V
+    invoke-static {v1, v2}, Ljava/lang/Thread;->sleep(J)V
 
     add-int/lit8 v0, v0, 0x1
 
@@ -2132,9 +2126,7 @@
 
     const-wide/16 v1, 0x1f4
 
-    sget-object v3, Ljava/util/concurrent/TimeUnit;->MILLISECONDS:Ljava/util/concurrent/TimeUnit;
-
-    invoke-static {v1, v2, v3}, Ljava/lang/Thread;->sleep(JLjava/util/concurrent/TimeUnit;)V
+    invoke-static {v1, v2}, Ljava/lang/Thread;->sleep(J)V
 
     add-int/lit8 v0, v0, 0x1
 
@@ -2753,9 +2745,7 @@
     :cond_2
     const-wide/16 v3, 0x1f4
 
-    sget-object v5, Ljava/util/concurrent/TimeUnit;->MILLISECONDS:Ljava/util/concurrent/TimeUnit;
-
-    invoke-static {v3, v4, v5}, Ljava/lang/Thread;->sleep(JLjava/util/concurrent/TimeUnit;)V
+    invoke-static {v3, v4}, Ljava/lang/Thread;->sleep(J)V
 
     add-int/lit8 v2, v2, 0x1
 
