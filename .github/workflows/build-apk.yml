@@ -40,6 +40,9 @@ jobs:
       - name: Smali literal gate (const-wide/4 + const/4 range)
         run: python3 scripts/check_smali_literals.py apk-tree/smali
 
+      - name: Register census gate (hand-edited smali)
+        run: python3 scripts/check_registers.py apk-tree/smali/com/android/virtualization/terminal/new2/core/ChrootBackend.smali apk-tree/smali/com/android/virtualization/terminal/SftpClient.smali apk-tree/smali/com/android/virtualization/terminal/ForwarderHost.smali
+
       - name: Build unsigned APK (apktool b)
         run: |
           set -o pipefail

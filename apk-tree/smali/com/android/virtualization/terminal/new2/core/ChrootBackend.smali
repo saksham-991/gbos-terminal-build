@@ -1075,7 +1075,7 @@
 
     invoke-virtual {v3, v4, v8, v7}, Ljava/io/OutputStream;->write([BII)V
 
-    invoke-virtual {v2, v4, v8, v7}, Ljava/security/MessageDigest;->update([BI)V
+    invoke-virtual {v2, v4, v8, v7}, Ljava/security/MessageDigest;->update([BII)V
 
     int-to-long v7, v7
 
@@ -1153,7 +1153,7 @@
     :cond_0
     const/4 v5, 0x0
 
-    invoke-virtual {v1, v3, v5, v4}, Ljava/security/MessageDigest;->update([BI)V
+    invoke-virtual {v1, v3, v5, v4}, Ljava/security/MessageDigest;->update([BII)V
 
     goto :goto_0
 
@@ -1183,16 +1183,16 @@
 .end method
 
 .method public static duBytes(Ljava/io/File;)J
-    .locals 5
+    .locals 8
 
     const-wide/16 v0, 0x0
 
     :try_start_0
     invoke-virtual {p0}, Ljava/io/File;->isDirectory()Z
 
-    move-result v2
+    move-result v4
 
-    if-eqz v2, :cond_0
+    if-eqz v4, :cond_0
 
     invoke-virtual {p0}, Ljava/io/File;->listFiles()[Ljava/io/File;
 
@@ -1210,13 +1210,13 @@
     goto :goto_1
 
     :cond_2
-    aget-object v1, v2, v4
+    aget-object v5, v2, v4
 
-    invoke-static {v1}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->duBytes(Ljava/io/File;)J
+    invoke-static {v5}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->duBytes(Ljava/io/File;)J
 
-    move-result-wide v1
+    move-result-wide v6
 
-    add-long/2addr v0, v1
+    add-long/2addr v0, v6
 
     add-int/lit8 v4, v4, 0x1
 
@@ -1236,7 +1236,7 @@
     return-wide v0
 
     :catch_0
-    move-exception v0
+    move-exception v2
 
     const-wide/16 v0, 0x0
 
@@ -3243,12 +3243,10 @@
     move-result-object v0
 
     instance-of v0, v0, Lcom/android/virtualization/terminal/new2/core/VmState$Running;
-
-    move-result v1
     :try_end_0
     .catch Ljava/lang/Throwable; {:try_start_0 .. :try_end_0} :catch_0
 
-    return v1
+    return v0
 
     :catch_0
     move-exception v0
@@ -3273,12 +3271,10 @@
     move-result-object v0
 
     instance-of v0, v0, Lcom/android/virtualization/terminal/new2/core/VmState$Starting;
-
-    move-result v1
     :try_end_0
     .catch Ljava/lang/Throwable; {:try_start_0 .. :try_end_0} :catch_0
 
-    return v1
+    return v0
 
     :catch_0
     move-exception v0
