@@ -2030,13 +2030,13 @@
     :cond_1
     invoke-virtual {v0}, Ljava/lang/ProcessBuilder;->environment()Ljava/util/Map;
 
-    move-result-object v0
+    move-result-object v2
 
     const-string v1, "PROOT_TMP_DIR"
 
-    invoke-interface {v0, v1, p2}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+    invoke-interface {v2, v1, p2}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 
-    move-result-object v0
+    move-result-object v2
 
     :goto_1
     invoke-virtual {v0}, Ljava/lang/ProcessBuilder;->start()Ljava/lang/Process;
@@ -2062,7 +2062,7 @@
 .end method
 
 .method public static waitFile(Ljava/io/File;I)Z
-    .locals 3
+    .locals 6
 
     const/4 v0, 0x0
 
@@ -2082,9 +2082,9 @@
     :cond_1
     const-wide/16 v1, 0x1f4
 
-    sget-object v9, Ljava/util/concurrent/TimeUnit;->MILLISECONDS:Ljava/util/concurrent/TimeUnit;
+    sget-object v3, Ljava/util/concurrent/TimeUnit;->MILLISECONDS:Ljava/util/concurrent/TimeUnit;
 
-    invoke-static {v1, v2, v9}, Ljava/lang/Thread;->sleep(JLjava/util/concurrent/TimeUnit;)V
+    invoke-static {v1, v2, v3}, Ljava/lang/Thread;->sleep(JLjava/util/concurrent/TimeUnit;)V
 
     add-int/lit8 v0, v0, 0x1
 
@@ -2195,7 +2195,7 @@
 .end method
 
 .method public static publishRunning()V
-    .locals 5
+    .locals 6
 
     sget-object v0, Lcom/android/virtualization/terminal/new2/core/VmController;->INSTANCE:Lcom/android/virtualization/terminal/new2/core/VmController;
 
@@ -3105,7 +3105,7 @@
 .end method
 
 .method public static stopAll()V
-    .locals 4
+    .locals 6
 
     :try_start_0
     sget-object v0, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->procTtyd:Ljava/lang/Process;
