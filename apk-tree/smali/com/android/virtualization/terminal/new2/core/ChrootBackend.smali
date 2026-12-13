@@ -1936,7 +1936,7 @@
 
     move-result v3
 
-    if-nez v3, :cond_tarsuccess
+    if-eqz v3, :cond_tarsuccess
 
     :cond_tarcheck
     invoke-static {}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->filesDir()Ljava/lang/String;
