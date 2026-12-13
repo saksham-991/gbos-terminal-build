@@ -21,17 +21,17 @@ jobs:
           unzip -q ndk.zip
           echo "NDK=$PWD/android-ndk-r29" >> $GITHUB_ENV
 
-      - name: Clone proot v5.4.0 + talloc 2.4.2 (record commits/shas)
+      - name: Clone proot v5.4.0 (record commit)
         run: |
           git clone --branch v5.4.0 --recurse-submodules --depth 100 https://github.com/proot-me/proot.git proot-src
-          cd proot-src && git rev-parse HEAD | tee ../proot-commit.txt
+          cd proot-src && HEAD=$(git rev-parse HEAD) && echo "proot commit=$HEAD" | tee ../proot-commit.txt && test "$HEAD" = "bd5a5f63d72f8210d8cee76195eb9f0749e5bd70"
 
       - name: Build talloc static (manual cross-compile, waf only for config.h)
         run: |
           wget -q https://www.samba.org/ftp/talloc/talloc-2.4.4.tar.gz && sha256sum talloc-2.4.4.tar.gz | tee talloc-sha.txt
           tar xzf talloc-2.4.4.tar.gz
-          cd talloc-2.4.4 && CC=gcc ./configure --prefix=/usr >/dev/null 2>&1 || true
-          CFG=$(find . -name config.h | head -n1); echo "config.h=$CFG"; cp "$CFG" ../config-host.h; wc -l ../config-host.h
+          cd talloc-2.4.4 && CC=gcc ./configure --prefix=/usr > ../waf-configure.log 2>&1; tail -n5 ../waf-configure.log
+          CFG=$(find . -name config.h | head -n1); echo "config.h=$CFG"; test -s "$CFG"; cp "$CFG" ../config-host.h; wc -l ../config-host.h
           cd ..
           TC=$NDK/toolchains/llvm/prebuilt/linux-x86_64
           for ABI in arm64 x86_64; do
@@ -39,6 +39,8 @@ jobs:
             mkdir -p stage-$ABI/lib/pkgconfig stage-$ABI/include
             cp config-host.h stage-$ABI/include/config.h
             sed -i '/#define HAVE_CRYPT_H/d' stage-$ABI/include/config.h
+            sed -i -E '/^#define HAVE_(SHADOW_H|SYS_SYSCTL_H)[[:space:]]/d' stage-$ABI/include/config.h
+            if grep -E "^#define HAVE_(SHADOW|CRYPT|SYS_SYSCTL)" stage-$ABI/include/config.h; then echo 'FAIL: bionic-missing header define remains'; exit 1; fi
             sed -i -E '/^#define (uint_t|uid_t|gid_t|off_t|dev_t|ino_t|mode_t|pid_t|size_t|ssize_t|uint8_t|uint16_t|uint32_t|uint64_t|int8_t|int16_t|int32_t|int64_t|u_char|u_short|u_int|u_long|caddr_t)[[:space:]]/d' stage-$ABI/include/config.h
             cp talloc-2.4.4/talloc.h stage-$ABI/include/
             cp talloc-2.4.4/lib/replace/replace.h stage-$ABI/include/ 2>/dev/null || true
@@ -77,8 +79,17 @@ jobs:
           ls -la proot-src/src/proot
           mkdir -p out-arm64 && cp proot-src/src/proot out-arm64/proot-arm64
           $TC/bin/llvm-strip out-arm64/proot-arm64
-          $TC/bin/llvm-readelf -h -d -l out-arm64/proot-arm64 | grep -E "Class:|NEEDED|LOAD|RUNPATH" || true
-          sha256sum out-arm64/proot-arm64
+          $TC/bin/llvm-readelf -h -d -l out-arm64/proot-arm64 > readelf-arm64.txt 2>&1; grep -E "Class:|NEEDED|LOAD|RUNPATH" readelf-arm64.txt || true
+          file out-arm64/proot-arm64 | tee file-arm64.txt
+          python3 -c "
+          t=open('readelf-arm64.txt').read()
+          assert 'libtalloc' not in t, 'FAIL: dynamic libtalloc NEEDED present'
+          assert 'RUNPATH' not in t and 'RPATH' not in t, 'FAIL: RUNPATH/RPATH present'
+          bad=[l for l in t.splitlines() if 'LOAD' in l and int(l.split()[-1],16) < 16384]
+          assert not bad, ('FAIL: LOAD align <16384', bad)
+          print('readelf asserts PASS arm64')
+          "
+          sha256sum out-arm64/proot-arm64 | tee sha-arm64.txt; stat -c%s out-arm64/proot-arm64
 
       - name: Build proot x86_64 (static, 16K page)
         run: |
@@ -97,13 +108,22 @@ jobs:
           ls -la proot-src/src/proot
           mkdir -p out-x86_64 && cp proot-src/src/proot out-x86_64/proot-x86_64
           $TC/bin/llvm-strip out-x86_64/proot-x86_64
-          $TC/bin/llvm-readelf -h -d -l out-x86_64/proot-x86_64 | grep -E "Class:|NEEDED|LOAD|RUNPATH" || true
-          sha256sum out-x86_64/proot-x86_64
+          $TC/bin/llvm-readelf -h -d -l out-x86_64/proot-x86_64 > readelf-x86.txt 2>&1; grep -E "Class:|NEEDED|LOAD|RUNPATH" readelf-x86.txt || true
+          file out-x86_64/proot-x86_64 | tee file-x86.txt
+          python3 -c "
+          t=open('readelf-x86.txt').read()
+          assert 'libtalloc' not in t, 'FAIL: dynamic libtalloc NEEDED present'
+          assert 'RUNPATH' not in t and 'RPATH' not in t, 'FAIL: RUNPATH/RPATH present'
+          bad=[l for l in t.splitlines() if 'LOAD' in l and int(l.split()[-1],16) < 16384]
+          assert not bad, ('FAIL: LOAD align <16384', bad)
+          print('readelf asserts PASS x86')
+          "
+          sha256sum out-x86_64/proot-x86_64 | tee sha-x86.txt; stat -c%s out-x86_64/proot-x86_64
 
       - name: Publish release assets (artifact quota workaround)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG=build-${{ github.run_id }}-proot
-          gh release create $TAG --prerelease --title "proot build ${{ github.run_id }}" --notes "upstream proot-me v5.4.0 static build; actions artifact quota exhausted on account" out-arm64/proot-arm64 out-x86_64/proot-x86_64 proot-commit.txt talloc-sha.txt || gh release upload $TAG out-arm64/proot-arm64 out-x86_64/proot-x86_64 proot-commit.txt talloc-sha.txt --clobber
+          cat sha-arm64.txt sha-x86.txt > sha256sums.txt; gh release create $TAG --prerelease --title "proot build ${{ github.run_id }}" --notes "upstream proot-me v5.4.0 static build; actions artifact quota exhausted on account" out-arm64/proot-arm64 out-x86_64/proot-x86_64 proot-commit.txt talloc-sha.txt sha256sums.txt config-host.h waf-configure.log readelf-arm64.txt readelf-x86.txt file-arm64.txt file-x86.txt 2>/dev/null || gh release upload $TAG out-arm64/proot-arm64 out-x86_64/proot-x86_64 proot-commit.txt talloc-sha.txt sha256sums.txt config-host.h waf-configure.log readelf-arm64.txt readelf-x86.txt file-arm64.txt file-x86.txt --clobber
           gh release view $TAG --json url,tagName --jq .url

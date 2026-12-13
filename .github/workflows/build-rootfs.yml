@@ -23,16 +23,18 @@ jobs:
           sudo apt-get install -y debootstrap binfmt-support qemu-user-static || sudo apt-get install -y debootstrap
           echo STARTED $(date -u +%FT%TZ) arch=${{ matrix.debarch }}
 
-      - name: debootstrap trixie minbase
+      - name: debootstrap trixie minbase (snapshot-pinned, signed)
         run: |
+          SNAP=$(date -u +%Y%m%dT%H%M%SZ)
+          echo "snapshot=$SNAP mirror=http://snapshot.debian.org/archive/debian/$SNAP/" | tee snapshot-pin.txt
           sudo rm -rf rootfs
-          sudo debootstrap --variant=minbase --arch=${{ matrix.debarch }} --no-check-gpg trixie rootfs http://deb.debian.org/debian
+          sudo debootstrap --variant=minbase --arch=${{ matrix.debarch }} trixie rootfs http://snapshot.debian.org/archive/debian/$SNAP/
           ls rootfs/usr/bin/bash rootfs/usr/bin/apt-get
 
       - name: Ensure script(1) from util-linux + prune
         run: |
-          sudo chroot rootfs /usr/bin/apt-get update
-          sudo chroot rootfs /usr/bin/apt-get install -y --no-install-recommends util-linux procps xwayland x11-utils fonts-dejavu-core xfce4
+          sudo chroot rootfs /usr/bin/apt-get -o Acquire::Check-Valid-Until=false update
+          sudo chroot rootfs /usr/bin/apt-get -o Acquire::Check-Valid-Until=false install -y --no-install-recommends util-linux procps xwayland x11-utils fonts-dejavu-core xfce4 mousepad libuv1t64 libjson-c5 libwebsockets19t64 libssl3t64 zlib1g
           ls -l rootfs/usr/bin/script rootfs/usr/bin/bash
           sudo rm -rf rootfs/usr/share/doc/* rootfs/usr/share/man/* rootfs/usr/share/info/* \
             rootfs/var/lib/apt/lists/* rootfs/var/cache/apt/* rootfs/var/log/* \
@@ -40,41 +42,69 @@ jobs:
           sudo mkdir -p rootfs/usr/share/locale/C.UTF-8 2>/dev/null || true
           sudo du -sh rootfs || true
 
-      - name: Build ttyd 1.7.7 from source (static, native arch)
+      - name: Build ttyd 1.7.7 from source (dynamic-in-rootfs disposition)
         run: |
+          set -o pipefail
           sudo apt-get install -y cmake libev-dev libuv1-dev libjson-c-dev libssl-dev libwebsockets-dev zlib1g-dev
           git clone --depth 1 --branch 1.7.7 https://github.com/tsl0922/ttyd.git ttyd-src
-          cd ttyd-src && git rev-parse HEAD
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXE_LINKER_FLAGS="-static" -DCMAKE_FIND_LIBRARY_SUFFIXES=".a;.so" 2>&1 | tee ../ttyd-cfg.log
+          cd ttyd-src && HEAD=$(git rev-parse HEAD) && echo "ttyd commit=$HEAD" && test "$HEAD" = "40e79c706be14029b391f369bee6613c31667abb"
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release 2>&1 | tee ../ttyd-cfg.log
           cmake --build build -j"$(nproc)" 2>&1 | tee ../ttyd-build.log
-          file build/ttyd
+          file build/ttyd | tee ../ttyd-file.txt
+          ldd build/ttyd | tee ../ttyd-ldd.txt
+          sha256sum build/ttyd | tee ../ttyd-sha.txt
           sudo install -m755 build/ttyd ../rootfs/usr/bin/ttyd
-          ../rootfs/usr/bin/ttyd --version || true
+          cd ..
+          echo "assert: in-rootfs ttyd --version (no fallback)"
+          sudo chroot rootfs /usr/bin/ttyd --version
 
-      - name: Log XFCE-Wayland policy evidence (apt-cache in trixie)
+      - name: XFCE dpkg asserts + evidence logs (present/absent hard-fail)
         run: |
-          sudo chroot rootfs /usr/bin/apt-cache policy xfce4-session-wayland labwc xfwm4-wayland 2>&1 || true
-          sudo chroot rootfs /usr/bin/apt-cache search xfce4-session-wayland labwc 2>&1 | head -n 20 || true
+          sudo chroot rootfs /usr/bin/apt-cache depends xfce4 > apt-depends-xfce4.txt 2>&1 || true
+          sudo chroot rootfs /usr/bin/apt-cache show xfce4 > apt-show-xfce4.txt 2>&1 || true
+          sudo chroot rootfs /usr/bin/apt-cache policy xfce4-session-wayland labwc xfwm4-wayland > apt-policy-wayland.txt 2>&1 || true
+          sudo chroot rootfs /usr/bin/dpkg-query -W > dpkg-query-W.txt 2>&1
+          sudo chroot rootfs /usr/bin/dpkg-query -l > dpkg-query-l.txt 2>&1 || true
+          grep -i xfce dpkg-query-l.txt > dpkg-xfce.txt || true
+          for pkg in xfce4 xfce4-settings xfwm4 xfce4-panel xfdesktop4 thunar mousepad; do
+            sudo chroot rootfs /usr/bin/dpkg-query -W $pkg >/dev/null 2>&1 || { echo "MISSING PRESENT-SET: $pkg"; exit 1; }
+            echo "present OK: $pkg"
+          done
+          for pkg in xfce4-goodies openbox tint2 pcmanfm ristretto xfce4-terminal parole; do
+            if sudo chroot rootfs /usr/bin/dpkg-query -W $pkg >/dev/null 2>&1; then echo "FORBIDDEN PRESENT: $pkg"; exit 1; fi
+            echo "absent OK: $pkg"
+          done
+          if sudo chroot rootfs /usr/bin/dpkg-query -W 'libreoffice*' >/dev/null 2>&1; then echo "FORBIDDEN PRESENT: libreoffice"; exit 1; fi
+          echo "absent OK: libreoffice*"
+          test -x rootfs/usr/bin/ttyd && echo "ttyd executable present (asserted in-rootfs in ttyd step)" 
 
-      - name: Write gbos-xsession.sh + openbox autostart
+      - name: Write gbos-xsession.sh (XFCE session) + X11 runtime dirs
         run: |
           sudo tee rootfs/usr/local/bin/gbos-xsession.sh > /dev/null <<'EOS'
           #!/bin/sh
-          # gbOS minimal DE session: wait for Xwayland :0, then openbox-session
+          # gbOS minimal DE session: wait for Xwayland :0, then xfce4-session
           i=0; while [ ! -e /tmp/.X11-unix/X0 ] && [ $i -lt 100 ]; do sleep 0.2; i=$((i+1)); done
           exec xfce4-session
           EOS
           sudo chmod 755 rootfs/usr/local/bin/gbos-xsession.sh
+          sudo mkdir -p rootfs/tmp/.X11-unix rootfs/run
+          sudo chmod 1777 rootfs/tmp/.X11-unix rootfs/tmp
           ls -l rootfs/usr/local/bin/gbos-xsession.sh
 
-      - name: Pack + proof
+      - name: Pack + proof (per-file tar asserts + size budget 256MiB)
         run: |
+          set -o pipefail
+          sudo du -sb rootfs | tee rootfs-du.txt
           sudo tar -czf rootfs-${{ matrix.arch }}.tar.gz -C rootfs .
-          sha256sum rootfs-${{ matrix.arch }}.tar.gz
-          tar -tzf rootfs-${{ matrix.arch }}.tar.gz | grep -E "^\./usr/bin/(script|bash|apt-get|ttyd|Xwayland|xfce4-session|xfwm4|xfdesktop|thunar|mousepad)$"
-          sudo chroot rootfs /usr/bin/dpkg-query -W -f='${Package} ${Version}\n' xfce4 xfce4-settings xfwm4 thunar mousepad fonts-dejavu-core xwayland ttyd 2>&1 || sudo chroot rootfs /usr/bin/dpkg-query -W xfce4 xfce4-settings xfwm4 thunar mousepad fonts-dejavu-core xwayland
-          if sudo chroot rootfs /usr/bin/dpkg-query -W xfce4-goodies >/dev/null 2>&1; then echo "FAIL: xfce4-goodies present"; exit 1; else echo "OK: xfce4-goodies absent"; fi
-          tar -tzf rootfs-${{ matrix.arch }}.tar.gz | grep -E "gbos-xsession"
+          sha256sum rootfs-${{ matrix.arch }}.tar.gz > sha256sums.txt
+          tar -tzf rootfs-${{ matrix.arch }}.tar.gz > tar-listing.txt
+          for f in ./usr/bin/script ./usr/bin/bash ./usr/bin/apt-get ./usr/bin/ttyd ./usr/bin/Xwayland ./usr/bin/xfce4-session ./usr/bin/xfwm4 ./usr/bin/xfdesktop ./usr/bin/thunar ./usr/bin/mousepad; do
+            grep -qx "$f" tar-listing.txt || { echo "MISSING IN TAR: $f"; exit 1; }
+            echo "tar OK: $f"
+          done
+          tar -tvzf rootfs-${{ matrix.arch }}.tar.gz | grep "gbos-xsession.sh"
+          SZ=$(stat -c%s rootfs-${{ matrix.arch }}.tar.gz); echo "tar.gz bytes=$SZ budget=268435456"
+          [ "$SZ" -le 268435456 ] || { echo "SIZE BUDGET EXCEEDED"; exit 1; }
           ls -lh rootfs-${{ matrix.arch }}.tar.gz
 
       - name: Publish release asset (artifact quota workaround)
@@ -82,5 +112,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG=build-${{ github.run_id }}-rootfs-${{ matrix.arch }}
-          gh release create $TAG --prerelease --title "rootfs ${{ matrix.arch }} ${{ github.run_id }}" --notes "debootstrap trixie minbase ${{ matrix.arch }}; actions artifact quota exhausted on account" rootfs-${{ matrix.arch }}.tar.gz || gh release upload $TAG rootfs-${{ matrix.arch }}.tar.gz --clobber
+          gh release create $TAG --prerelease --title "rootfs ${{ matrix.arch }} ${{ github.run_id }}" --notes "debootstrap trixie (snapshot-pinned) minbase ${{ matrix.arch }}; actions artifact quota exhausted on account" rootfs-${{ matrix.arch }}.tar.gz sha256sums.txt snapshot-pin.txt apt-depends-xfce4.txt apt-show-xfce4.txt apt-policy-wayland.txt dpkg-query-W.txt dpkg-xfce.txt ttyd-ldd.txt ttyd-file.txt ttyd-sha.txt tar-listing.txt rootfs-du.txt 2>/dev/null || gh release upload $TAG rootfs-${{ matrix.arch }}.tar.gz sha256sums.txt snapshot-pin.txt apt-depends-xfce4.txt apt-show-xfce4.txt apt-policy-wayland.txt dpkg-query-W.txt dpkg-xfce.txt ttyd-ldd.txt ttyd-file.txt ttyd-sha.txt tar-listing.txt rootfs-du.txt --clobber
           gh release view $TAG --json url,tagName --jq .url
