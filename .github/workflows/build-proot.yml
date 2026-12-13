@@ -12,7 +12,7 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y git make wget unzip python3 file binutils
+          sudo apt-get install -y git make wget unzip python3 file meson ninja-build pkg-config
           echo STARTED $(date -u +%FT%TZ)
 
       - name: Download Android NDK r29
@@ -20,58 +20,102 @@ jobs:
           wget -q https://dl.google.com/android/repository/android-ndk-r29-linux.zip -O ndk.zip
           unzip -q ndk.zip
           echo "NDK=$PWD/android-ndk-r29" >> $GITHUB_ENV
-          ls $PWD/android-ndk-r29/toolchains/llvm/prebuilt/linux-x86_64/bin | head
 
-      - name: Clone proot v5.4.0 (record commit)
+      - name: Clone proot v5.4.0 + talloc 2.4.2 (record commits/shas)
         run: |
-          git clone --depth 100 --branch v5.4.0 --recurse-submodules https://github.com/proot-me/proot.git proot-src || \
-          git clone --branch v5.4.0 --recurse-submodules https://github.com/proot-me/proot.git proot-src
-          cd proot-src && git rev-parse HEAD | tee ../proot-commit.txt && git log --oneline -3
+          git clone --branch v5.4.0 --recurse-submodules --depth 100 https://github.com/proot-me/proot.git proot-src
+          cd proot-src && git rev-parse HEAD | tee ../proot-commit.txt
+          cd .. && wget -q https://www.samba.org/ftp/talloc/talloc-2.4.2.tar.gz && sha256sum talloc-2.4.2.tar.gz | tee talloc-sha.txt && tar xzf talloc-2.4.2.tar.gz
 
-      - name: Fetch Termux proot patches (record, best-effort apply)
+      - name: Build talloc static arm64-v8a
         run: |
-          git clone --depth 1 --filter=blob:none --sparse https://github.com/termux/termux-packages.git tp || true
-          cd tp && git sparse-checkout set packages/proot 2>/dev/null || true
-          ls packages/proot/ || true
-          cp packages/proot/*.patch ../proot-src/termux-patches/ 2>/dev/null || mkdir -p ../proot-src/termux-patches && cp packages/proot/*.patch ../proot-src/termux-patches/ || true
-          ls ../proot-src/termux-patches/ || true
+          TC=$NDK/toolchains/llvm/prebuilt/linux-x86_64
+          cat > cross-arm64.txt <<EOF
+          [binaries]
+          c = '$TC/bin/aarch64-linux-android35-clang'
+          ar = '$TC/bin/llvm-ar'
+          strip = '$TC/bin/llvm-strip'
+          pkg-config = 'pkg-config'
+          [properties]
+          needs_exe_wrapper = true
+          [host_machine]
+          system = 'android'
+          cpu_family = 'aarch64'
+          cpu = 'aarch64'
+          endian = 'little'
+          [built-in options]
+          default_library = 'static'
+          EOF
+          meson setup talloc-build-arm64 talloc-2.4.2 --cross-file cross-arm64.txt --prefix=$PWD/stage-arm64 -Dpython=disabled 2>&1 | tee talloc-cfg-arm64.log
+          ninja -C talloc-build-arm64 2>&1 | tee talloc-build-arm64.log
+          meson install -C talloc-build-arm64 --destdir $PWD/stage-arm64 2>&1 | tail -n5 || ninja -C talloc-build-arm64 install
+          find stage-arm64 -name "talloc.pc" -o -name "libtalloc.a" | head
+
+      - name: Build talloc static x86_64
+        run: |
+          TC=$NDK/toolchains/llvm/prebuilt/linux-x86_64
+          cat > cross-x86_64.txt <<EOF
+          [binaries]
+          c = '$TC/bin/x86_64-linux-android35-clang'
+          ar = '$TC/bin/llvm-ar'
+          strip = '$TC/bin/llvm-strip'
+          pkg-config = 'pkg-config'
+          [properties]
+          needs_exe_wrapper = true
+          [host_machine]
+          system = 'android'
+          cpu_family = 'x86_64'
+          cpu = 'x86_64'
+          endian = 'little'
+          [built-in options]
+          default_library = 'static'
+          EOF
+          meson setup talloc-build-x86_64 talloc-2.4.2 --cross-file cross-x86_64.txt --prefix=$PWD/stage-x86_64 -Dpython=disabled 2>&1 | tee talloc-cfg-x86_64.log
+          ninja -C talloc-build-x86_64 2>&1 | tee talloc-build-x86_64.log
+          meson install -C talloc-build-x86_64 --destdir $PWD/stage-x86_64 2>&1 | tail -n5 || ninja -C talloc-build-x86_64 install
+          find stage-x86_64 -name "talloc.pc" -o -name "libtalloc.a" | head
 
       - name: Build proot arm64-v8a (static, 16K page)
         run: |
-          cd proot-src
-          for p in termux-patches/*.patch; do [ -f "$p" ] && patch -p1 --forward < "$p" || echo "PATCH-FAIL $p (continuing, logged)"; done
           TC=$NDK/toolchains/llvm/prebuilt/linux-x86_64
-          export CC=$TC/bin/aarch64-linux-android35-clang
-          export HOST_CC=gcc
-          export LDFLAGS="-static -Wl,-z,max-page-size=16384"
-          export CFLAGS="-O2 -static"
-          make -j"$(nproc)" 2>&1 | tee ../build-arm64.log || true
-          ls -la src/proot* 2>/dev/null || ls
-          mkdir -p ../out-arm64
-          BIN=$(find . -maxdepth 3 -name proot -type f | head -n1)
-          echo "BIN=$BIN"
-          cp "$BIN" ../out-arm64/proot-arm64
-          $TC/bin/llvm-strip ../out-arm64/proot-arm64 || strip ../out-arm64/proot-arm64 || true
-          $TC/bin/llvm-readelf -d -l ../out-arm64/proot-arm64 | grep -E "NEEDED|LOAD|RUNPATH" || true
-          sha256sum ../out-arm64/proot-arm64
+          export PKG_CONFIG_PATH=$PWD/stage-arm64/lib/pkgconfig:$PWD/stage-arm64/lib/aarch64-linux-android/pkgconfig
+          find stage-arm64 -name talloc.pc
+          make -C proot-src/src distclean 2>/dev/null || true
+          make -C proot-src/src -j"$(nproc)" \
+            CC=$TC/bin/aarch64-linux-android35-clang \
+            LD=$TC/bin/aarch64-linux-android35-clang \
+            STRIP=$TC/bin/llvm-strip \
+            OBJCOPY=$TC/bin/llvm-objcopy \
+            OBJDUMP=$TC/bin/llvm-objdump \
+            WITHOUT_PYTHON=1 \
+            LDFLAGS="-static -Wl,-z,max-page-size=16384" \
+            2>&1 | tee build-arm64.log
+          ls -la proot-src/src/proot
+          mkdir -p out-arm64 && cp proot-src/src/proot out-arm64/proot-arm64
+          $TC/bin/llvm-strip out-arm64/proot-arm64
+          $TC/bin/llvm-readelf -h -d -l out-arm64/proot-arm64 | grep -E "Class:|NEEDED|LOAD|RUNPATH" || true
+          sha256sum out-arm64/proot-arm64
 
       - name: Build proot x86_64 (static, 16K page)
         run: |
-          cd proot-src
-          make distclean 2>/dev/null || make clean 2>/dev/null || true
           TC=$NDK/toolchains/llvm/prebuilt/linux-x86_64
-          export CC=$TC/bin/x86_64-linux-android35-clang
-          export HOST_CC=gcc
-          export LDFLAGS="-static -Wl,-z,max-page-size=16384"
-          export CFLAGS="-O2 -static"
-          make -j"$(nproc)" 2>&1 | tee ../build-x86_64.log || true
-          mkdir -p ../out-x86_64
-          BIN=$(find . -maxdepth 3 -name proot -type f | head -n1)
-          echo "BIN=$BIN"
-          cp "$BIN" ../out-x86_64/proot-x86_64
-          $TC/bin/llvm-strip ../out-x86_64/proot-x86_64 || strip ../out-x86_64/proot-x86_64 || true
-          $TC/bin/llvm-readelf -d -l ../out-x86_64/proot-x86_64 | grep -E "NEEDED|LOAD|RUNPATH" || true
-          sha256sum ../out-x86_64/proot-x86_64
+          export PKG_CONFIG_PATH=$PWD/stage-x86_64/lib/pkgconfig:$PWD/stage-x86_64/lib/x86_64-linux-android/pkgconfig
+          find stage-x86_64 -name talloc.pc
+          make -C proot-src/src distclean 2>/dev/null || true
+          make -C proot-src/src -j"$(nproc)" \
+            CC=$TC/bin/x86_64-linux-android35-clang \
+            LD=$TC/bin/x86_64-linux-android35-clang \
+            STRIP=$TC/bin/llvm-strip \
+            OBJCOPY=$TC/bin/llvm-objcopy \
+            OBJDUMP=$TC/bin/llvm-objdump \
+            WITHOUT_PYTHON=1 \
+            LDFLAGS="-static -Wl,-z,max-page-size=16384" \
+            2>&1 | tee build-x86_64.log
+          ls -la proot-src/src/proot
+          mkdir -p out-x86_64 && cp proot-src/src/proot out-x86_64/proot-x86_64
+          $TC/bin/llvm-strip out-x86_64/proot-x86_64
+          $TC/bin/llvm-readelf -h -d -l out-x86_64/proot-x86_64 | grep -E "Class:|NEEDED|LOAD|RUNPATH" || true
+          sha256sum out-x86_64/proot-x86_64
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
@@ -81,5 +125,6 @@ jobs:
             out-arm64/proot-arm64
             out-x86_64/proot-x86_64
             proot-commit.txt
+            talloc-sha.txt
             build-arm64.log
             build-x86_64.log

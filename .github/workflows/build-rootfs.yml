@@ -38,7 +38,7 @@ jobs:
             rootfs/var/lib/apt/lists/* rootfs/var/cache/apt/* rootfs/var/log/* \
             rootfs/usr/share/locale/*
           sudo mkdir -p rootfs/usr/share/locale/C.UTF-8 2>/dev/null || true
-          du -sh rootfs
+          sudo du -sh rootfs || true
 
       - name: Pack + proof
         run: |
