@@ -39,6 +39,7 @@ jobs:
             mkdir -p stage-$ABI/lib/pkgconfig stage-$ABI/include
             cp config-host.h stage-$ABI/include/config.h
             sed -i '/#define HAVE_CRYPT_H/d' stage-$ABI/include/config.h
+            sed -i -E '/^#define (uint_t|uid_t|gid_t|off_t|dev_t|ino_t|mode_t|pid_t|size_t|ssize_t|uint8_t|uint16_t|uint32_t|uint64_t|int8_t|int16_t|int32_t|int64_t|u_char|u_short|u_int|u_long|caddr_t)[[:space:]]/d' stage-$ABI/include/config.h
             cp talloc-2.4.4/talloc.h stage-$ABI/include/
             cp talloc-2.4.4/lib/replace/replace.h stage-$ABI/include/ 2>/dev/null || true
             cp -r talloc-2.4.4/lib/replace stage-$ABI/include/replace_inc 2>/dev/null || true
