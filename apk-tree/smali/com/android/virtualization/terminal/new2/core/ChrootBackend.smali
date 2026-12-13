@@ -230,7 +230,7 @@
 
     sget-object v1, Ljava/util/concurrent/TimeUnit;->SECONDS:Ljava/util/concurrent/TimeUnit;
 
-    const-wide/16 v2, 0x3
+    const-wide/16 v2, 0x14
 
     invoke-virtual {v0, v2, v3, v1}, Ljava/lang/Process;->waitFor(JLjava/util/concurrent/TimeUnit;)Z
 
@@ -3600,7 +3600,7 @@
 
     sget-object v0, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->pendingChoice:Ljava/lang/String;
 
-    if-eqz v0, :cond_0
+    if-nez v0, :cond_0
 
     return-void
 
