@@ -1053,7 +1053,7 @@
 
     invoke-direct {v3, p1}, Ljava/io/FileOutputStream;-><init>(Ljava/io/File;)V
 
-    const/16 v4, 0x8000
+    const/16 v4, 0x7fff
 
     new-array v4, v4, [B
 
@@ -1133,7 +1133,7 @@
 
     invoke-direct {v2, p0}, Ljava/io/FileInputStream;-><init>(Ljava/io/File;)V
 
-    const/16 v3, 0x8000
+    const/16 v3, 0x7fff
 
     new-array v3, v3, [B
 
