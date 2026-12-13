@@ -40,7 +40,8 @@ jobs:
             cp config-host.h stage-$ABI/include/config.h
             sed -i -E '/^#define HAVE_CRYPT(_H|_R|_RN)?[[:space:]]/d' stage-$ABI/include/config.h
             sed -i -E '/^#define HAVE_(SHADOW_H|SYS_SYSCTL_H)[[:space:]]/d' stage-$ABI/include/config.h
-            if grep -E "^#define HAVE_(SHADOW|CRYPT|SYS_SYSCTL)" stage-$ABI/include/config.h; then echo 'FAIL: bionic-missing header define remains'; exit 1; fi
+            sed -i -E '/^#define HAVE_PROGRAM_INVOCATION_SHORT_NAME[[:space:]]/d' stage-$ABI/include/config.h
+            if grep -E "^#define HAVE_(SHADOW|CRYPT|SYS_SYSCTL|PROGRAM_INVOCATION)" stage-$ABI/include/config.h; then echo 'FAIL: bionic-missing header define remains'; exit 1; fi
             sed -i -E '/^#define (uint_t|uid_t|gid_t|off_t|dev_t|ino_t|mode_t|pid_t|size_t|ssize_t|uint8_t|uint16_t|uint32_t|uint64_t|int8_t|int16_t|int32_t|int64_t|u_char|u_short|u_int|u_long|caddr_t)[[:space:]]/d' stage-$ABI/include/config.h
             cp talloc-2.4.4/talloc.h stage-$ABI/include/
             cp talloc-2.4.4/lib/replace/replace.h stage-$ABI/include/ 2>/dev/null || true
