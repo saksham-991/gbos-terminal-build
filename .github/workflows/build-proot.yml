@@ -29,9 +29,11 @@ jobs:
 
       - name: Clone proot v5.4.0 (record commit)
         run: |
+          set -o pipefail
           git clone --branch v5.4.0 --recurse-submodules --depth 100 https://github.com/proot-me/proot.git proot-src
+          (cd proot-src && git submodule status) | tee submodule-commits.txt
+          test -s submodule-commits.txt
           cd proot-src && HEAD=$(git rev-parse HEAD) && echo "proot commit=$HEAD" | tee ../proot-commit.txt && test "$HEAD" = "bd5a5f63d72f8210d8cee76195eb9f0749e5bd70"
-          git -C proot-src submodule status | tee submodule-commits.txt
 
       - name: Build talloc static (manual cross-compile, waf only for config.h)
         run: |
@@ -142,8 +144,8 @@ jobs:
           TAG=build-${{ github.run_id }}-proot
           cat sha-arm64.txt sha-x86.txt > sha256sums.txt
           ASSETS="out-arm64/proot-arm64 out-x86_64/proot-x86_64 proot-commit.txt submodule-commits.txt talloc-sha.txt sha256sums.txt config-host.h waf-configure.log readelf-arm64.txt readelf-x86.txt file-arm64.txt file-x86.txt"
-          ls -l $ASSETS
           for f in $ASSETS; do test -s "$f" || { echo "EMPTY/MISSING ASSET $f"; exit 1; }; done
-          gh release create $TAG --repo ${{ github.repository }} --prerelease --title "proot build ${{ github.run_id }}" --notes "upstream proot-me v5.4.0 static build; actions artifact quota exhausted on account"
-          gh release upload $TAG --repo ${{ github.repository }} $ASSETS
+          ls -l $ASSETS
+          gh release view $TAG --repo ${{ github.repository }} >/dev/null 2>&1 || gh release create $TAG --repo ${{ github.repository }} --prerelease --title "proot build ${{ github.run_id }}" --notes "upstream proot-me v5.4.0 static build; actions artifact quota exhausted on account"
+          for f in $ASSETS; do gh release upload $TAG --repo ${{ github.repository }} "$f" --clobber; done
           gh release view $TAG --repo ${{ github.repository }} --json url,tagName --jq .url

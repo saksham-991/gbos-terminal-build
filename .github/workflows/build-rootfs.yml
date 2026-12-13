@@ -100,7 +100,7 @@ jobs:
           set -o pipefail
           sudo du -sb rootfs | tee rootfs-du.txt
           sudo tar -czf rootfs-${{ matrix.arch }}.tar.gz -C rootfs .
-          sha256sum rootfs-${{ matrix.arch }}.tar.gz > sha256sums.txt
+          sha256sum rootfs-${{ matrix.arch }}.tar.gz | tee sha256sums.txt
           tar -tzf rootfs-${{ matrix.arch }}.tar.gz > tar-listing.txt
           for f in ./usr/bin/script ./usr/bin/bash ./usr/bin/apt-get ./usr/bin/ttyd ./usr/bin/Xwayland ./usr/bin/xfce4-session ./usr/bin/xfwm4 ./usr/bin/xfdesktop ./usr/bin/thunar ./usr/bin/mousepad ./usr/bin/glxinfo ./usr/bin/glmark2 ./usr/bin/vkmark; do
             grep -qx "$f" tar-listing.txt || { echo "MISSING IN TAR: $f"; exit 1; }
