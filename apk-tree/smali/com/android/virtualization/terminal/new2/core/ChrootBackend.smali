@@ -1029,7 +1029,7 @@
 .end method
 
 .method public static copyAsset(Ljava/lang/String;Ljava/io/File;F)J
-    .locals 14
+    .locals 11
 
     invoke-static {}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->ctx()Landroid/content/Context;
 
@@ -1085,21 +1085,19 @@
 
     move-result-wide v9
 
-    const-wide/16 v11, 0x0
+    cmp-long v8, v5, v9
 
-    cmp-long v13, v9, v11
+    if-gez v8, :goto_0
 
-    if-lez v13, :goto_0
-
-    long-to-float v13, v5
+    long-to-float v11, v5
 
     long-to-float v9, v9
 
-    div-float/2addr v13, v9
+    div-float/2addr v11, v9
 
-    mul-float/2addr v13, p2
+    mul-float/2addr v11, p2
 
-    invoke-static {v13}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->setProgress(F)V
+    invoke-static {v11}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->setProgress(F)V
 
     goto :goto_0
 
