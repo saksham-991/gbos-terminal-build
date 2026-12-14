@@ -3612,11 +3612,19 @@
     .locals 2
 
     :try_start_0
+    const-string v0, "onStartAttempt: enter"
+
+    invoke-static {v0}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->logE(Ljava/lang/String;)V
+
     invoke-static {}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->isRunning()Z
 
     move-result v0
 
     if-nez v0, :cond_0
+
+    const-string v1, "onStartAttempt: already running"
+
+    invoke-static {v1}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->logE(Ljava/lang/String;)V
 
     const/4 v0, 0x1
 
@@ -3628,6 +3636,10 @@
     move-result v0
 
     if-nez v0, :cond_0b
+
+    const-string v1, "onStartAttempt: already starting"
+
+    invoke-static {v1}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->logE(Ljava/lang/String;)V
 
     const/4 v0, 0x1
 
@@ -3647,6 +3659,9 @@
     return v0
 
     :cond_1
+    const-string v0, "onStartAttempt: spawning task"
+
+    invoke-static {v0}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->logE(Ljava/lang/String;)V
     sget-object v0, Lcom/android/virtualization/terminal/new2/core/VmState$Starting;->INSTANCE:Lcom/android/virtualization/terminal/new2/core/VmState$Starting;
 
     invoke-static {v0}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->setVmState(Ljava/lang/Object;)V
