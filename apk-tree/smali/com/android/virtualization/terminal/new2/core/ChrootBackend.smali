@@ -3018,7 +3018,7 @@
 
     move-result-object v2
 
-    const-string v3, " -W -m /bin/bash -l' > "
+    const-string v3, " -W /bin/bash -l' > "
 
     invoke-virtual {v2, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
@@ -3231,7 +3231,7 @@
 
     move-result-object v2
 
-    const-string v3, " -W -m /bin/bash -l"
+    const-string v3, " -W /bin/bash -l"
 
     invoke-virtual {v2, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
