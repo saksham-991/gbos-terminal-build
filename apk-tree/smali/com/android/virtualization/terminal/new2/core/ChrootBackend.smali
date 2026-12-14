@@ -3537,11 +3537,11 @@
 
     if-eqz v2, :cond_2
 
-    const-string v0, "rootchoice"
+    const-string v0, "root"
 
-    sput-object v0, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->pendingChoice:Ljava/lang/String;
+    invoke-static {v0}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->setMode(Ljava/lang/String;)V
 
-    const/4 v0, 0x1
+    const/4 v0, 0x0
 
     return v0
 
@@ -3553,9 +3553,9 @@
     return v0
 
     :cond_2
-    const-string v0, "noroot"
+    const-string v0, "root required"
 
-    sput-object v0, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->pendingChoice:Ljava/lang/String;
+    invoke-static {v0}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->setErrorState(Ljava/lang/String;)V
 
     const/4 v0, 0x1
 
@@ -3814,114 +3814,7 @@
 .end method
 
 .method public static showPendingDialogIfAny(Landroid/app/Activity;)V
-    .locals 4
-
-    :try_start_0
-    sput-object p0, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->dialogActivity:Landroid/app/Activity;
-
-    sget-object v0, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->pendingChoice:Ljava/lang/String;
-
-    if-nez v0, :cond_0
-
-    return-void
-
-    :cond_0
-    sget-boolean v0, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->showingDialog:Z
-
-    if-eqz v0, :cond_1
-
-    return-void
-
-    :cond_1
-    sget-object v1, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->pendingChoice:Ljava/lang/String;
-
-    const-string v2, "noroot"
-
-    invoke-virtual {v2, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-
-    move-result v2
-
-    new-instance v3, Landroid/app/AlertDialog$Builder;
-
-    invoke-direct {v3, p0}, Landroid/app/AlertDialog$Builder;-><init>(Landroid/content/Context;)V
-
-    if-eqz v2, :cond_2
-
-    const-string v0, "No root detected. Continue with Userspace proot?"
-
-    goto :goto_0
-
-    :cond_2
-    const-string v0, "Root Detected. What to use, Proot or Chroot?"
-
-    :goto_0
-    invoke-virtual {v3, v0}, Landroid/app/AlertDialog$Builder;->setMessage(Ljava/lang/CharSequence;)Landroid/app/AlertDialog$Builder;
-
-    move-result-object v3
-
-    new-instance v0, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;
-
-    invoke-direct {v0}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;-><init>()V
-
-    if-eqz v2, :cond_3
-
-    const-string v1, "OK"
-
-    goto :goto_1
-
-    :cond_3
-    const-string v1, "Chroot"
-
-    :goto_1
-    invoke-virtual {v3, v1, v0}, Landroid/app/AlertDialog$Builder;->setPositiveButton(Ljava/lang/CharSequence;Landroid/content/DialogInterface$OnClickListener;)Landroid/app/AlertDialog$Builder;
-
-    move-result-object v3
-
-    if-eqz v2, :cond_4
-
-    const-string v1, "Cancel"
-
-    goto :goto_2
-
-    :cond_4
-    const-string v1, "Proot"
-
-    :goto_2
-    invoke-virtual {v3, v1, v0}, Landroid/app/AlertDialog$Builder;->setNegativeButton(Ljava/lang/CharSequence;Landroid/content/DialogInterface$OnClickListener;)Landroid/app/AlertDialog$Builder;
-
-    move-result-object v3
-
-    const/4 v0, 0x0
-
-    invoke-virtual {v3, v0}, Landroid/app/AlertDialog$Builder;->setCancelable(Z)Landroid/app/AlertDialog$Builder;
-
-    move-result-object v3
-
-    invoke-virtual {v3}, Landroid/app/AlertDialog$Builder;->show()Landroid/app/AlertDialog;
-
-    move-result-object v3
-
-    const/4 v0, 0x1
-
-    sput-boolean v0, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->showingDialog:Z
-    :try_end_0
-    .catch Ljava/lang/Throwable; {:try_start_0 .. :try_end_0} :catch_0
-
-    return-void
-
-    :catch_0
-    move-exception v0
-
-    const/4 v0, 0x0
-
-    sput-boolean v0, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->showingDialog:Z
-
-    invoke-virtual {v0}, Ljava/lang/Throwable;->toString()Ljava/lang/String;
-
-    move-result-object v0
-
-    invoke-static {v0}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->logE(Ljava/lang/String;)V
-
+    .locals 1
     return-void
 .end method
 
