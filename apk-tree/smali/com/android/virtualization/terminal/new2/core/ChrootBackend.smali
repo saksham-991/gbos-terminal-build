@@ -611,6 +611,10 @@
 
     const-string v0, "suRun timeout: "
 
+    invoke-static {v0, p0}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->join2(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v0
+
     invoke-static {v0}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->logE(Ljava/lang/String;)V
 
     const/4 v0, 0x0
@@ -629,13 +633,23 @@
     return v1
 
     :cond_1
-    const-string v0, "suRun nonzero output: "
+    const-string v0, "suRun nonzero ["
 
     new-instance v3, Ljava/lang/StringBuilder;
 
     invoke-direct {v3, v0}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
 
-    invoke-virtual {v3, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    invoke-virtual {v3, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object v0
+
+    const-string v3, "]: "
+
+    invoke-virtual {v0, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object v0
+
+    invoke-virtual {v0, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
     move-result-object v0
 
@@ -2882,7 +2896,7 @@
 
     move-result v0
 
-    const-string v0, "nohup chroot /data/local/chroot-distro/debian /usr/bin/env HOME=/root XDG_RUNTIME_DIR=/run WAYLAND_DISPLAY=wayland-0 GALLIUM_DRIVER=freedreno LIBGL_ALWAYS_SOFTWARE=0 /usr/bin/weston --backend=wayland --xwayland --socket=wayland-1 --continue-without-input > "
+    const-string v0, "C=/data/local/chroot-distro/debian; mkdir -p $C/tmp/gbos-run; chmod 700 $C/tmp/gbos-run; chown 0:0 $C/tmp/gbos-run; ln -sfn /run/wayland-0 $C/tmp/gbos-run/wayland-0; ln -sfn /run/wayland-1 $C/tmp/gbos-run/wayland-1; nohup chroot /data/local/chroot-distro/debian /usr/bin/env HOME=/root XDG_RUNTIME_DIR=/tmp/gbos-run WAYLAND_DISPLAY=wayland-0 GALLIUM_DRIVER=freedreno LIBGL_ALWAYS_SOFTWARE=0 /usr/bin/weston --backend=wayland --xwayland --socket=wayland-1 --continue-without-input > "
 
     invoke-static {}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->filesDir()Ljava/lang/String;
 
@@ -2944,7 +2958,7 @@
     :goto_0
     new-instance v2, Ljava/lang/StringBuilder;
 
-    const-string v3, "nohup chroot /data/local/chroot-distro/debian /usr/bin/env HOME=/root XDG_RUNTIME_DIR=/run WAYLAND_DISPLAY="
+    const-string v3, "nohup chroot /data/local/chroot-distro/debian /usr/bin/env HOME=/root XDG_RUNTIME_DIR=/tmp/gbos-run WAYLAND_DISPLAY="
 
     invoke-direct {v2, v3}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
 
@@ -3032,7 +3046,7 @@
 
     move-result-object v3
 
-    const-string v4, "/chroot-distro.sh command debian 'export DISPLAY=:0 WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run GALLIUM_DRIVER=freedreno LIBGL_ALWAYS_SOFTWARE=0 VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/freedreno_icd.json; exec ttyd -p "
+    const-string v4, "/chroot-distro.sh command debian 'export DISPLAY=:0 WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/tmp/gbos-run GALLIUM_DRIVER=freedreno LIBGL_ALWAYS_SOFTWARE=0 VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/freedreno_icd.json; exec ttyd -p "
 
     invoke-static {v3, v4}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->join2(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 

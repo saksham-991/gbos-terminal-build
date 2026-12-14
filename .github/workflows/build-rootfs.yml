@@ -37,7 +37,7 @@ jobs:
       - name: Ensure script(1) from util-linux + prune
         run: |
           sudo chroot rootfs /usr/bin/apt-get -o Acquire::Check-Valid-Until=false update
-          sudo chroot rootfs /usr/bin/apt-get -o Acquire::Check-Valid-Until=false install -y --no-install-recommends util-linux procps xwayland x11-utils fonts-dejavu-core mesa-utils glmark2 vkmark weston mesa-vulkan-drivers xfce4 mousepad libuv1t64 libjson-c5 libwebsockets-evlib-uv libcap2 libssl3t64 zlib1g
+          sudo chroot rootfs /usr/bin/apt-get -o Acquire::Check-Valid-Until=false install -y --no-install-recommends util-linux procps xwayland x11-utils fonts-dejavu-core xkb-data mesa-utils glmark2 vkmark weston mesa-vulkan-drivers xfce4 mousepad libuv1t64 libjson-c5 libwebsockets-evlib-uv libcap2 libssl3t64 zlib1g
           ls -l rootfs/usr/bin/script rootfs/usr/bin/bash
           sudo rm -rf rootfs/usr/share/doc/* rootfs/usr/share/man/* rootfs/usr/share/info/* \
             rootfs/var/lib/apt/lists/* rootfs/var/cache/apt/* rootfs/var/log/* \
@@ -134,6 +134,10 @@ jobs:
           tar -tvzf rootfs-${{ matrix.arch }}.tar.gz | grep "gbos-xsession.sh" | grep -q "^-rwxr-xr-x" || { echo "FAIL: gbos-xsession.sh mode not 755 in tar"; exit 1; }
           tar -xzOf rootfs-${{ matrix.arch }}.tar.gz ./usr/local/bin/gbos-xsession.sh | grep -q "exec xfce4-session" || { echo "FAIL: gbos-xsession.sh content"; exit 1; }
           echo "gbos-xsession mode+content OK"
+          # xkb chosen in-rootfs (self-contained, tar-proofed) over bind-mounting the app's files/xkb:
+          # one less runtime mount/path dependency for the root stack.
+          grep -q "^./usr/share/X11/xkb/" tar-listing.txt || { echo "MISSING xkb-data tree (/usr/share/X11/xkb)"; exit 1; }
+          echo "xkb-data tree present: /usr/share/X11/xkb"
           SZ=$(stat -c%s rootfs-${{ matrix.arch }}.tar.gz); echo "tar.gz bytes=$SZ budget=335544320 (320MiB; weston+vulkan delta +~105MB vs sealed 194.8/201.4MB, owner-ordered GPU bar)"
           [ "$SZ" -le 335544320 ] || { echo "SIZE BUDGET EXCEEDED"; exit 1; }
           ls -lh rootfs-${{ matrix.arch }}.tar.gz
