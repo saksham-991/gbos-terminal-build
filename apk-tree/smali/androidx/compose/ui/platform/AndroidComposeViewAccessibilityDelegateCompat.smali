@@ -5005,14 +5005,6 @@
     const/4 v1, 0x0
 
     :goto_1b
-    invoke-virtual {v9}, Landroid/view/accessibility/AccessibilityEvent;->getTextChangeTypes()I
-
-    move-result v3
-
-    or-int/2addr v1, v3
-
-    invoke-virtual {v9, v1}, Landroid/view/accessibility/AccessibilityEvent;->setTextChangeTypes(I)V
-
     invoke-virtual {v0, v9}, Landroidx/compose/ui/platform/AndroidComposeViewAccessibilityDelegateCompat;->sendEvent(Landroid/view/accessibility/AccessibilityEvent;)Z
 
     if-nez v15, :cond_2c
