@@ -3038,7 +3038,7 @@
 
     new-instance v2, Ljava/lang/StringBuilder;
 
-    const-string v3, "CHROOT_DISTRO_PATH=/data/local/chroot-distro /system/bin/sh "
+    const-string v3, "CHROOT_DISTRO_PATH=/data/local/chroot-distro unshare -m --propagation private /system/bin/sh "
 
     invoke-direct {v2, v3}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
 
@@ -3405,7 +3405,7 @@
 
     new-instance v2, Ljava/lang/StringBuilder;
 
-    const-string v3, "CHROOT_DISTRO_PATH=/data/local/chroot-distro /system/bin/sh "
+    const-string v3, "CHROOT_DISTRO_PATH=/data/local/chroot-distro unshare -m --propagation private /system/bin/sh "
 
     invoke-direct {v2, v3}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
 
