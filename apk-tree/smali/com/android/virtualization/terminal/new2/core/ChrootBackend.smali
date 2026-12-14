@@ -2896,7 +2896,7 @@
 
     move-result v0
 
-    const-string v0, "C=/data/local/chroot-distro/debian; mkdir -p $C/tmp/gbos-run; chmod 700 $C/tmp/gbos-run; chown 0:0 $C/tmp/gbos-run; ln -sfn /run/wayland-0 $C/tmp/gbos-run/wayland-0; ln -sfn /run/wayland-1 $C/tmp/gbos-run/wayland-1; nohup chroot /data/local/chroot-distro/debian /usr/bin/env HOME=/root XDG_RUNTIME_DIR=/tmp/gbos-run WAYLAND_DISPLAY=wayland-0 XKB_CONFIG_ROOT=/usr/share/X11/xkb GALLIUM_DRIVER=freedreno LIBGL_ALWAYS_SOFTWARE=0 /usr/bin/weston --backend=wayland --xwayland --socket=wayland-1 --continue-without-input > "
+    const-string v0, "C=/data/local/chroot-distro/debian; mkdir -p $C/tmp/gbos-run; chmod 700 $C/tmp/gbos-run; chown 0:0 $C/tmp/gbos-run; ls -la $C/run $C/tmp/gbos-run > $C/run/weston-diag.log 2>&1; stat $C/run/wayland-0 >> $C/run/weston-diag.log 2>&1; stat $C/run/wayland-1 >> $C/run/weston-diag.log 2>&1; ln -sfn /run/wayland-0 $C/tmp/gbos-run/wayland-0; ln -sfn /run/wayland-1 $C/tmp/gbos-run/wayland-1; nohup chroot /data/local/chroot-distro/debian /usr/bin/env HOME=/root XDG_RUNTIME_DIR=/tmp/gbos-run WAYLAND_DISPLAY=wayland-0 XKB_CONFIG_ROOT=/usr/share/X11/xkb GALLIUM_DRIVER=freedreno LIBGL_ALWAYS_SOFTWARE=0 /usr/bin/weston --backend=wayland --xwayland --socket=wayland-1 --continue-without-input > "
 
     invoke-static {}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->filesDir()Ljava/lang/String;
 
