@@ -2852,33 +2852,11 @@
     return-object v1
 .end method
 
-.method public static startStackRoot()Z
+.method public static startDisplayRoot()V
     .locals 7
 
     :try_start_0
-    const-string v0, "mount --bind "
-
-    invoke-static {}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->filesDir()Ljava/lang/String;
-
-    move-result-object v1
-
-    invoke-static {v0, v1}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->join2(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-
-    move-result-object v0
-
-    const-string v1, " /data/local/chroot-distro/debian/run && mount --bind /dev /data/local/chroot-distro/debian/dev && mount -t proc proc /data/local/chroot-distro/debian/proc && mount -t sysfs sysfs /data/local/chroot-distro/debian/sys && mkdir -p /data/local/chroot-distro/debian/dev/pts && mount -t devpts devpts /data/local/chroot-distro/debian/dev/pts; true"
-
-    invoke-static {v0, v1}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->join2(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-
-    move-result-object v0
-
-    const/16 v1, 0x3c
-
-    invoke-static {v0, v1}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->suRun(Ljava/lang/String;I)Z
-
-    move-result v0
-
-    const-string v0, "C=/data/local/chroot-distro/debian; D=/data/local/tmp/gbos-weston-diag.log; F=/data/data/com.gbOS.terminal/files; echo === $(date) === >> $D; mkdir -p $C/tmp/gbos-run; chmod 700 $C/tmp/gbos-run; chown 0:0 $C/tmp/gbos-run; ls -la $C/run $C/tmp/gbos-run >> $D 2>&1; stat $C/run/wayland-0 >> $D 2>&1; stat $F/wayland-0 >> $D 2>&1; mount | grep chroot-distro >> $D 2>&1; readlink -f $C/run >> $D 2>&1; ls -la $C/run >> $D 2>&1; stat -c '%d:%i %n' $C/run $F >> $D 2>&1; mountpoint -q $C/tmp/gbos-run && umount $C/tmp/gbos-run; rm -rf $C/tmp/gbos-run; mkdir -p $C/tmp/gbos-run; chmod 700 $C/tmp/gbos-run; chown 0:0 $C/tmp/gbos-run; mount --bind $F $C/tmp/gbos-run >> $D 2>&1; echo dirbind_rc=$? >> $D; ls -la $C/tmp/gbos-run >> $D 2>&1; ls -la $F >> $D 2>&1; nohup chroot /data/local/chroot-distro/debian /usr/bin/env HOME=/root XDG_RUNTIME_DIR=/tmp/gbos-run WAYLAND_DISPLAY=wayland-0 XKB_CONFIG_ROOT=/usr/share/X11/xkb GALLIUM_DRIVER=freedreno LIBGL_ALWAYS_SOFTWARE=0 /usr/bin/weston --backend=wayland --xwayland --socket=wayland-1 --continue-without-input > "
+    const-string v0, "C=/data/local/chroot-distro/debian; D=/data/local/tmp/gbos-weston-diag.log; F=/data/data/com.gbOS.terminal/files; echo === $(date) === >> $D; mkdir -p $C/tmp/gbos-run; chmod 700 $C/tmp/gbos-run; chown 0:0 $C/tmp/gbos-run; ls -la $C/run $C/tmp/gbos-run >> $D 2>&1; stat $C/run/wayland-0 >> $D 2>&1; stat $F/wayland-0 >> $D 2>&1; mount | grep chroot-distro >> $D 2>&1; readlink -f $C/run >> $D 2>&1; ls -la $C/run >> $D 2>&1; stat -c '%d:%i %n' $C/run $F >> $D 2>&1; mountpoint -q $C/tmp/gbos-run && umount $C/tmp/gbos-run; rm -rf $C/tmp/gbos-run; mkdir -p $C/tmp/gbos-run; chmod 700 $C/tmp/gbos-run; chown 0:0 $C/tmp/gbos-run; mount --bind $F $C/tmp/gbos-run >> $D 2>&1; echo dirbind_rc=$? >> $D; ls -la $C/tmp/gbos-run >> $D 2>&1; ls -la $F >> $D 2>&1; nohup chroot /data/local/chroot-distro/debian /usr/bin/env HOME=/root XDG_RUNTIME_DIR=/tmp/gbos-run WAYLAND_DISPLAY=wayland-0 XKB_CONFIG_ROOT=/usr/share/X11/xkb GALLIUM_DRIVER=freedreno LIBGL_ALWAYS_SOFTWARE=0 /usr/bin/weston --backend=wayland --renderer=pixman --xwayland --socket=wayland-1 --continue-without-input > "
 
     invoke-static {}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->filesDir()Ljava/lang/String;
 
@@ -2914,7 +2892,7 @@
 
     invoke-direct {v1, v0}, Ljava/io/File;-><init>(Ljava/lang/String;)V
 
-    const/16 v0, 0x3c
+    const/16 v0, 0xb4
 
     invoke-static {v1, v0}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->waitFile(Ljava/io/File;I)Z
 
@@ -2938,6 +2916,7 @@
     const-string v1, "wayland-0"
 
     :goto_0
+
     new-instance v2, Ljava/lang/StringBuilder;
 
     const-string v3, "nohup chroot /data/local/chroot-distro/debian /usr/bin/env HOME=/root XDG_RUNTIME_DIR=/tmp/gbos-run WAYLAND_DISPLAY="
@@ -3007,11 +2986,62 @@
     goto :goto_1
 
     :cond_1
-    const-string v0, "startStackRoot: X0 socket timeout"
+    const-string v0, "DISPLAY-FAIL: X0 socket timeout"
+    invoke-static {v0}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->logE(Ljava/lang/String;)V
+    return-void
+
+    :goto_2
+    const-string v0, "DISPLAY-UP"
+    invoke-static {v0}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->logE(Ljava/lang/String;)V
+    return-void
+    :try_end_0
+    .catch Ljava/lang/Throwable; {:try_start_0 .. :try_end_0} :catch_0
+
+    return-void
+
+    :catch_0
+    move-exception v0
+
+    invoke-virtual {v0}, Ljava/lang/Throwable;->toString()Ljava/lang/String;
+
+    move-result-object v0
 
     invoke-static {v0}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->logE(Ljava/lang/String;)V
 
-    :goto_2
+    const-string v0, "DISPLAY-FAIL: exception in display task"
+
+    invoke-static {v0}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->logE(Ljava/lang/String;)V
+
+    return-void
+.end method
+
+.method public static startStackRoot()Z
+    .locals 7
+
+    :try_start_0
+    const-string v0, "mount --bind "
+
+    invoke-static {}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->filesDir()Ljava/lang/String;
+
+    move-result-object v1
+
+    invoke-static {v0, v1}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->join2(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v0
+
+    const-string v1, " /data/local/chroot-distro/debian/run && mount --bind /dev /data/local/chroot-distro/debian/dev && mount -t proc proc /data/local/chroot-distro/debian/proc && mount -t sysfs sysfs /data/local/chroot-distro/debian/sys && mkdir -p /data/local/chroot-distro/debian/dev/pts && mount -t devpts devpts /data/local/chroot-distro/debian/dev/pts; true"
+
+    invoke-static {v0, v1}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->join2(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v0
+
+    const/16 v1, 0x3c
+
+    invoke-static {v0, v1}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->suRun(Ljava/lang/String;I)Z
+
+    move-result v0
+
+
     invoke-static {}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->pickPort()I
 
     move-result v0
@@ -3085,6 +3115,20 @@
     invoke-static {v0}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->writePidfile(Ljava/lang/String;)V
 
     invoke-static {}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->publishRunning()V
+
+    const-string v0, "TERMINAL-UP"
+
+    invoke-static {v0}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->logE(Ljava/lang/String;)V
+
+    new-instance v2, Lcom/android/virtualization/terminal/new2/core/ChrootBackend$DisplayTask;
+
+    invoke-direct {v2}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend$DisplayTask;-><init>()V
+
+    new-instance v3, Ljava/lang/Thread;
+
+    invoke-direct {v3, v2}, Ljava/lang/Thread;-><init>(Ljava/lang/Runnable;)V
+
+    invoke-virtual {v3}, Ljava/lang/Thread;->start()V
 
     const/4 v0, 0x1
 
