@@ -3620,7 +3620,7 @@
 
     move-result v0
 
-    if-nez v0, :cond_0
+    if-eqz v0, :cond_0
 
     const-string v1, "onStartAttempt: already running"
 
@@ -3635,7 +3635,7 @@
 
     move-result v0
 
-    if-nez v0, :cond_0b
+    if-eqz v0, :cond_0b
 
     const-string v1, "onStartAttempt: already starting"
 
