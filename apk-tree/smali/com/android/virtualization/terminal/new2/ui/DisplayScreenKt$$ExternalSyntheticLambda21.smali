@@ -110,45 +110,7 @@
 
     invoke-virtual {v7, v3}, Landroid/widget/FrameLayout;->addView(Landroid/view/View;)V
 
-    new-instance v4, Lcom/android/virtualization/terminal/DisplayProvider;
-
-    invoke-interface {v5}, Landroidx/compose/runtime/State;->getValue()Ljava/lang/Object;
-
-    move-result-object v5
-
-    check-cast v5, Lcom/android/virtualization/terminal/new2/ui/main/DisplayResolution;
-
-    const/4 v11, -0x1
-
-    invoke-virtual {v5}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
-
-    invoke-direct {v4}, Ljava/lang/Object;-><init>()V
-
-    iput-object v8, v4, Lcom/android/virtualization/terminal/DisplayProvider;->mainView:Lcom/android/virtualization/terminal/DisplaySurfaceView;
-
-    iput-object v3, v4, Lcom/android/virtualization/terminal/DisplayProvider;->cursorView:Landroid/view/SurfaceView;
-
-    iput v0, v4, Lcom/android/virtualization/terminal/DisplayProvider;->width:I
-
-    iput v1, v4, Lcom/android/virtualization/terminal/DisplayProvider;->height:I
-
-    iput v11, v4, Lcom/android/virtualization/terminal/DisplayProvider;->cid:I
-
-    new-instance v0, Lcom/android/virtualization/terminal/DisplayProvider$$ExternalSyntheticLambda0;
-
-    invoke-direct {v0}, Ljava/lang/Object;-><init>()V
-
-    iput-object v4, v0, Lcom/android/virtualization/terminal/DisplayProvider$$ExternalSyntheticLambda0;->f$0:Lcom/android/virtualization/terminal/DisplayProvider;
-
-    invoke-static {}, Ljava/lang/invoke/VarHandle;->storeStoreFence()V
-
-    invoke-static {v0}, Lkotlin/LazyKt;->lazy(Lkotlin/jvm/functions/Function0;)Lkotlin/Lazy;
-
-    move-result-object v0
-
-    iput-object v0, v4, Lcom/android/virtualization/terminal/DisplayProvider;->displayService$delegate:Lkotlin/Lazy;
-
-    iput-object v5, v4, Lcom/android/virtualization/terminal/DisplayProvider;->currentResolution:Lcom/android/virtualization/terminal/new2/ui/main/DisplayResolution;
+    move-object v4, v3
 
     const/4 v0, 0x2
 
@@ -158,19 +120,21 @@
 
     move-result-object v1
 
-    new-instance v5, Lcom/android/virtualization/terminal/DisplayProvider$Callback;
+    new-instance v9, Lcom/android/virtualization/terminal/WaylandActivityKt$WaylandSurfaceContainer$1$1$1$1;
 
-    sget-object v11, Lcom/android/virtualization/terminal/DisplayProvider$SurfaceKind;->MAIN:Lcom/android/virtualization/terminal/DisplayProvider$SurfaceKind;
+    invoke-direct {v9}, Ljava/lang/Object;-><init>()V
 
-    invoke-direct {v5}, Ljava/lang/Object;-><init>()V
+    iput-object p1, v9, Lcom/android/virtualization/terminal/WaylandActivityKt$WaylandSurfaceContainer$1$1$1$1;->$context:Landroid/content/Context;
 
-    iput-object v4, v5, Lcom/android/virtualization/terminal/DisplayProvider$Callback;->this$0:Lcom/android/virtualization/terminal/DisplayProvider;
+    const-wide/16 v11, 0x0
 
-    iput-object v11, v5, Lcom/android/virtualization/terminal/DisplayProvider$Callback;->surfaceKind:Lcom/android/virtualization/terminal/DisplayProvider$SurfaceKind;
+    iput-wide v11, v9, Lcom/android/virtualization/terminal/WaylandActivityKt$WaylandSurfaceContainer$1$1$1$1;->$activityId:J
 
     invoke-static {}, Ljava/lang/invoke/VarHandle;->storeStoreFence()V
 
-    invoke-interface {v1, v5}, Landroid/view/SurfaceHolder;->addCallback(Landroid/view/SurfaceHolder$Callback;)V
+    invoke-interface {v1, v9}, Landroid/view/SurfaceHolder;->addCallback(Landroid/view/SurfaceHolder$Callback;)V
+
+    const/4 v12, -0x1
 
     invoke-virtual {v3, v0}, Landroid/view/SurfaceView;->setSurfaceLifecycle(I)V
 
@@ -178,19 +142,7 @@
 
     move-result-object v0
 
-    new-instance v1, Lcom/android/virtualization/terminal/DisplayProvider$Callback;
-
-    sget-object v5, Lcom/android/virtualization/terminal/DisplayProvider$SurfaceKind;->CURSOR:Lcom/android/virtualization/terminal/DisplayProvider$SurfaceKind;
-
-    invoke-direct {v1}, Ljava/lang/Object;-><init>()V
-
-    iput-object v4, v1, Lcom/android/virtualization/terminal/DisplayProvider$Callback;->this$0:Lcom/android/virtualization/terminal/DisplayProvider;
-
-    iput-object v5, v1, Lcom/android/virtualization/terminal/DisplayProvider$Callback;->surfaceKind:Lcom/android/virtualization/terminal/DisplayProvider$SurfaceKind;
-
-    invoke-static {}, Ljava/lang/invoke/VarHandle;->storeStoreFence()V
-
-    invoke-interface {v0, v1}, Landroid/view/SurfaceHolder;->addCallback(Landroid/view/SurfaceHolder$Callback;)V
+    nop
 
     invoke-virtual {v3}, Landroid/view/SurfaceView;->getHolder()Landroid/view/SurfaceHolder;
 
@@ -223,6 +175,8 @@
     iput-object v3, v1, Lcom/android/virtualization/terminal/InputForwarder;->onMouseLockRelease:Lcom/android/virtualization/terminal/new2/ui/DisplayScreenKt$$ExternalSyntheticLambda24;
 
     iput-object v2, v1, Lcom/android/virtualization/terminal/InputForwarder;->virtualMachine:Landroid/system/virtualmachine/VirtualMachine;
+
+    if-eqz v2, :cond_vmnull
 
     invoke-virtual {v2}, Landroid/system/virtualmachine/VirtualMachine;->getConfig()Landroid/system/virtualmachine/VirtualMachineConfig;
 
@@ -333,6 +287,7 @@
     invoke-virtual {p1, v2, v0}, Landroid/hardware/input/InputManager;->registerInputDeviceListener(Landroid/hardware/input/InputManager$InputDeviceListener;Landroid/os/Handler;)V
 
     :cond_4
+    :cond_vmnull
     invoke-static {}, Ljava/lang/invoke/VarHandle;->storeStoreFence()V
 
     new-instance p1, Lkotlin/Pair;

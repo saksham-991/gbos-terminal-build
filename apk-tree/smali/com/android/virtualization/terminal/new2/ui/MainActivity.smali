@@ -1193,6 +1193,10 @@
 
     invoke-static {p0, v0}, Landroidx/activity/compose/ComponentActivityKt;->setContent$default(Landroidx/activity/ComponentActivity;Landroidx/compose/runtime/internal/ComposableLambdaImpl;)V
 
+    invoke-static {}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->onStartAttempt()Z
+
+    move-result v0
+
     return-void
 .end method
 

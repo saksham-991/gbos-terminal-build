@@ -1156,6 +1156,8 @@
     return-void
 
     :cond_2
+    if-eqz v3, :cond_2n
+
     invoke-virtual {v3}, Landroid/system/virtualmachine/VirtualMachine;->getConfig()Landroid/system/virtualmachine/VirtualMachineConfig;
 
     move-result-object v4
@@ -1181,6 +1183,14 @@
     invoke-virtual {v4}, Landroid/system/virtualmachine/VirtualMachineCustomImageConfig$DisplayConfig;->getWidth()I
 
     move-result v4
+
+    goto :goto_2w
+
+    :cond_2n
+    const/16 v4, 0x500
+
+    :goto_2w
+    if-eqz v3, :cond_2h
 
     invoke-virtual {v3}, Landroid/system/virtualmachine/VirtualMachine;->getConfig()Landroid/system/virtualmachine/VirtualMachineConfig;
 
@@ -1208,6 +1218,12 @@
 
     move-result v6
 
+    goto :goto_3w
+
+    :cond_2h
+    const/16 v6, 0x320
+
+    :goto_3w
     invoke-virtual {v10}, Landroidx/compose/runtime/GapComposer;->rememberedValue()Ljava/lang/Object;
 
     move-result-object v7

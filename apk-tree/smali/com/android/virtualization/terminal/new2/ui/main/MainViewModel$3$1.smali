@@ -165,6 +165,20 @@
 
     invoke-static {}, Ljava/lang/invoke/VarHandle;->storeStoreFence()V
 
+    iget-object v5, v0, Lcom/android/virtualization/terminal/new2/ui/main/MainViewModel;->_selectedTabId:Lkotlinx/coroutines/flow/MutableStateFlow;
+
+    invoke-interface {v5}, Lkotlinx/coroutines/flow/MutableStateFlow;->getValue()Ljava/lang/Object;
+
+    move-result-object v5
+
+    if-eqz v5, :cond_run_tab
+
+    goto :goto_run_done
+
+    :cond_run_tab
+    invoke-virtual {v0}, Lcom/android/virtualization/terminal/new2/ui/main/MainViewModel;->addTab()V
+
+    :goto_run_done
     goto :goto_4
 
     :cond_6

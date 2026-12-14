@@ -387,6 +387,8 @@
 
     invoke-virtual {v11, v0}, Landroidx/compose/runtime/GapComposer;->startReplaceGroup(I)V
 
+    invoke-static {v2, v11}, Lcom/android/virtualization/terminal/new2/ui/MainScreenKt;->BootingScreen(ILandroidx/compose/runtime/Composer;)V
+
     invoke-virtual {v11, v2}, Landroidx/compose/runtime/GapComposer;->end(Z)V
 
     goto :goto_6
@@ -399,6 +401,8 @@
     const v0, -0x53c0010c
 
     invoke-virtual {v11, v0}, Landroidx/compose/runtime/GapComposer;->startReplaceGroup(I)V
+
+    invoke-static {v2, v11}, Lcom/android/virtualization/terminal/new2/ui/MainScreenKt;->BootingScreen(ILandroidx/compose/runtime/Composer;)V
 
     invoke-virtual {v11, v2}, Landroidx/compose/runtime/GapComposer;->end(Z)V
 

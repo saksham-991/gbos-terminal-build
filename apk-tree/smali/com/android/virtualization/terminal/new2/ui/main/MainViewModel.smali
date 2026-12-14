@@ -2757,6 +2757,10 @@
 .method public final startVm()V
     .locals 8
 
+    invoke-static {}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->onStartAttempt()Z
+
+    move-result v0
+
     iget-object v0, p0, Lcom/android/virtualization/terminal/new2/ui/main/MainViewModel;->hasMandatoryPermissions:Lkotlinx/coroutines/flow/StateFlow;
 
     invoke-interface {v0}, Lkotlinx/coroutines/flow/StateFlow;->getValue()Ljava/lang/Object;
