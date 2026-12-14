@@ -1114,21 +1114,10 @@ chroot_distro_mount_system_point() {
 }
 
 mount_android_dirs() {
-  system_points="$system_points /sdcard"
-  for file in "/storage"/*; do
-    system_points="$system_points $file"
-  done
-  for dir in /*; do
-    [ -d "$dir" ] || continue
-    case "$dir" in
-      /storage|/bin|/boot|/etc|/home|/lib|/media|/opt|/root|/run|/sbin|/srv|/usr|/var|/linkerconfig)
-        ;;
-      *)
-        echo " $system_points " | grep -q " $dir " && continue
-        system_points="$system_points $dir"
-        ;;
-    esac
-  done
+  # gbOS isolation: ONLY the owner-shared Download directory is exposed to the guest.
+  # Never bind /sdcard, /storage/* or any host top-level dir (/data /system /vendor /product /apex ...):
+  # a guest `rm -rf /` must not be able to reach Android userdata or system.
+  system_points="$system_points /sdcard/Download"
 }
 
 chroot_distro_force_unmount() {
