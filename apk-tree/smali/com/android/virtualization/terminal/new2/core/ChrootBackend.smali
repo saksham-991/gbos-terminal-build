@@ -238,6 +238,14 @@
 
     if-nez v1, :cond_0
 
+    const-string v1, ": timeout (no su grant within 20s)"
+
+    invoke-static {p0, v1}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->join2(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v1
+
+    invoke-static {v1}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->logE(Ljava/lang/String;)V
+
     invoke-virtual {v0}, Ljava/lang/Process;->destroy()V
 
     const/4 v0, 0x0
@@ -256,6 +264,14 @@
     return v0
 
     :cond_1
+    const-string v1, ": nonzero rc"
+
+    invoke-static {p0, v1}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->join2(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v1
+
+    invoke-static {v1}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->logE(Ljava/lang/String;)V
+
     const/4 v0, 0x0
 
     return v0
@@ -379,6 +395,8 @@
     const/4 v4, 0x1
 
     :cond_3
+    invoke-static {v3}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->logE(Ljava/lang/String;)V
+
     :try_start_0
     invoke-static {v3, v4}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->trySu(Ljava/lang/String;Z)Z
 
@@ -407,6 +425,16 @@
 
     :catch_0
     move-exception v3
+
+    aget-object v3, v1, v2
+
+    const-string v0, ": probe threw (missing or exec denied)"
+
+    invoke-static {v3, v0}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->join2(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v3
+
+    invoke-static {v3}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->logE(Ljava/lang/String;)V
 
     add-int/lit8 v2, v2, 0x1
 
