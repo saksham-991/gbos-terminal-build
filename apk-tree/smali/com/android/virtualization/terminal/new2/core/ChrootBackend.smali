@@ -477,7 +477,7 @@
     return-object v0
 
     :cond_0
-    const/4 v0, 0x6
+    const/4 v0, 0x3
 
     new-array v0, v0, [Ljava/lang/String;
 
@@ -489,29 +489,11 @@
 
     const/4 v2, 0x1
 
-    const-string v1, "-p"
-
-    aput-object v1, v0, v2
-
-    const/4 v2, 0x2
-
-    const-string v1, "-t"
-
-    aput-object v1, v0, v2
-
-    const/4 v2, 0x3
-
-    const-string v1, "0"
-
-    aput-object v1, v0, v2
-
-    const/4 v2, 0x4
-
     const-string v1, "-c"
 
     aput-object v1, v0, v2
 
-    const/4 v2, 0x5
+    const/4 v2, 0x2
 
     aput-object p0, v0, v2
 
