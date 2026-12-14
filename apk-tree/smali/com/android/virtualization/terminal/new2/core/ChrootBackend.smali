@@ -3050,7 +3050,7 @@
 
     new-instance v2, Ljava/lang/StringBuilder;
 
-    const-string v3, "CHROOT_DISTRO_PATH=/data/local/chroot-distro unshare -m --propagation private /system/bin/sh "
+    const-string v3, "CHROOT_DISTRO_PATH=/data/local/chroot-distro unshare -m /system/bin/sh -c 'mount --make-rprivate / || mount -o remount,private /; echo make_private_rc=$?; exec /system/bin/sh "
 
     invoke-direct {v2, v3}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
 
@@ -3058,7 +3058,7 @@
 
     move-result-object v3
 
-    const-string v4, "/chroot-distro.sh command debian 'export DISPLAY=:0 WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/tmp/gbos-run XKB_CONFIG_ROOT=/usr/share/X11/xkb GALLIUM_DRIVER=freedreno LIBGL_ALWAYS_SOFTWARE=0 VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/freedreno_icd.json; exec ttyd -p "
+    const-string v4, "/chroot-distro.sh command debian \"export DISPLAY=:0 WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/tmp/gbos-run XKB_CONFIG_ROOT=/usr/share/X11/xkb GALLIUM_DRIVER=freedreno LIBGL_ALWAYS_SOFTWARE=0 VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/freedreno_icd.json; exec ttyd -p "
 
     invoke-static {v3, v4}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->join2(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 
@@ -3072,7 +3072,7 @@
 
     move-result-object v2
 
-    const-string v3, " -W /bin/bash -l' > "
+    const-string v3, " -W /bin/bash -l\"' > "
 
     invoke-virtual {v2, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
@@ -3431,7 +3431,7 @@
 
     new-instance v2, Ljava/lang/StringBuilder;
 
-    const-string v3, "CHROOT_DISTRO_PATH=/data/local/chroot-distro unshare -m --propagation private /system/bin/sh "
+    const-string v3, "CHROOT_DISTRO_PATH=/data/local/chroot-distro unshare -m /system/bin/sh -c 'mount --make-rprivate / || mount -o remount,private /; echo make_private_rc=$?; /system/bin/sh "
 
     invoke-direct {v2, v3}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
 
@@ -3439,7 +3439,7 @@
 
     move-result-object v3
 
-    const-string v4, "/chroot-distro.sh unmount debian 2>/dev/null; umount /data/local/chroot-distro/debian/run /data/local/chroot-distro/debian/dev/pts /data/local/chroot-distro/debian/proc /data/local/chroot-distro/debian/sys /data/local/chroot-distro/debian/dev 2>/dev/null; true"
+    const-string v4, "/chroot-distro.sh unmount debian 2>/dev/null; umount /data/local/chroot-distro/debian/run /data/local/chroot-distro/debian/dev/pts /data/local/chroot-distro/debian/proc /data/local/chroot-distro/debian/sys /data/local/chroot-distro/debian/dev 2>/dev/null; true'"
 
     invoke-static {v3, v4}, Lcom/android/virtualization/terminal/new2/core/ChrootBackend;->join2(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 
